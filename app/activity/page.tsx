@@ -1,6 +1,8 @@
-import { Activity } from 'lucide-react'
-import { PlaceholderScreen } from '@/components/placeholder-screen'
+import type { Metadata } from 'next'
+import { ActivityScreen } from '@/components/activity/activity-screen'
+
+export const metadata: Metadata = { title: 'Activity · Due' }
 
 export default function ActivityPage() {
-  return <PlaceholderScreen title="Activity" icon={Activity} description="Your full history of debts and repayments will appear here." />
+  return <ActivityScreen />
 }

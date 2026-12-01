@@ -1,20 +1,30 @@
+import type { ActivityTone } from '@/lib/activity'
 import type { TransactionStatus } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { Badge } from './badge'
 import { FriendAvatar } from './friend-avatar'
 import { Money } from './money'
+
+const toneClass: Record<ActivityTone, string> = {
+  positive: 'text-positive',
+  negative: 'text-negative',
+  neutral: '',
+}
 
 export function ActivityItem({
   friendFullName,
   sentence,
   amount,
-  relativeDate,
+  timeLabel,
   status,
+  tone = 'neutral',
 }: {
   friendFullName: string
   sentence: string
-  amount: number
-  relativeDate: string
-  status: TransactionStatus
+  amount?: number
+  timeLabel: string
+  status?: TransactionStatus
+  tone?: ActivityTone
 }) {
   return (
     <li className="flex min-h-[72px] items-center gap-3 px-4 py-3">
@@ -23,12 +33,14 @@ export function ActivityItem({
         <p className="text-[15px] leading-snug font-medium text-pretty">{sentence}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[13px] text-muted-foreground" suppressHydrationWarning>
-            {relativeDate}
+            {timeLabel}
           </span>
-          <Badge status={status} />
+          {status && <Badge status={status} />}
         </div>
       </div>
-      <Money amount={amount} className="shrink-0 text-[15px] font-semibold" />
+      {amount !== undefined && (
+        <Money amount={amount} className={cn('shrink-0 text-[15px] font-semibold', toneClass[tone])} />
+      )}
     </li>
   )
 }

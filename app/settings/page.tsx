@@ -1,6 +1,8 @@
-import { Settings } from 'lucide-react'
-import { PlaceholderScreen } from '@/components/placeholder-screen'
+import type { Metadata } from 'next'
+import { SettingsScreen } from '@/components/settings/settings-screen'
+
+export const metadata: Metadata = { title: 'Settings · Due' }
 
 export default function SettingsPage() {
-  return <PlaceholderScreen title="Settings" icon={Settings} description="Theme, language and profile options will live here." />
+  return <SettingsScreen />
 }

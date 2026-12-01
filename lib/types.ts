@@ -19,4 +19,6 @@ export interface Transaction {
   date: string
   note?: string
   status: TransactionStatus
+  /** ISO date string; set once the other person confirmed the entry */
+  confirmedAt?: string
 }

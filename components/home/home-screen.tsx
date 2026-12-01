@@ -3,9 +3,9 @@
 import Link from 'next/link'
 import { motion } from 'motion/react'
 import { Bell, HandCoins, Plus, UserPlus } from 'lucide-react'
-import { currentUser } from '@/data/mock'
 import { sortNewestFirst } from '@/lib/balances'
 import { formatRelativeDate, getGreeting } from '@/lib/format'
+import { usePreferences } from '@/lib/preferences'
 import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
 import { useNow } from '@/lib/use-now'
@@ -58,6 +58,7 @@ export function HomeScreen() {
   const now = useNow()
   const { friends, transactions, balances, totals, repayments, getFriend } = useDebts()
   const { openSheet } = useSheets()
+  const { profileName } = usePreferences()
 
   const outstanding = friends
     .filter((f) => (balances[f.id] ?? 0) !== 0)
@@ -77,7 +78,7 @@ export function HomeScreen() {
     <>
       <header className="flex items-start justify-between gap-3">
         <h1 className="min-w-0 pt-0.5 text-[30px] leading-tight font-semibold text-balance" suppressHydrationWarning>
-          {getGreeting(now)}, {currentUser.name}
+          {getGreeting(now)}, {profileName}
         </h1>
         <div className="flex shrink-0 items-center gap-2">
           <IconButton label="Notifications">
@@ -88,7 +89,7 @@ export function HomeScreen() {
             aria-label="Profile and settings"
             className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            <FriendAvatar name={currentUser.fullName} />
+            <FriendAvatar name={profileName} />
           </Link>
         </div>
       </header>
@@ -156,7 +157,7 @@ export function HomeScreen() {
                 friendFullName={friend.fullName}
                 sentence={describe(tx, friend, repayments[tx.id] === 'received')}
                 amount={tx.amount}
-                relativeDate={formatRelativeDate(tx.date, now)}
+                timeLabel={formatRelativeDate(tx.date, now)}
                 status={tx.status}
               />
             )

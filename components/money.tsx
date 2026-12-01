@@ -3,7 +3,27 @@
 import { useEffect } from 'react'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { formatMoney } from '@/lib/format'
+import { usePreferences } from '@/lib/preferences'
 import { cn } from '@/lib/utils'
+
+/** Blurs its content when "Hide balances" is on, and tells screen readers it is hidden. */
+function Concealable({ className, children }: { className?: string; children: React.ReactNode }) {
+  const { hideBalances } = usePreferences()
+  return (
+    <span className={cn('tabular-nums', className)}>
+      <span
+        aria-hidden={hideBalances || undefined}
+        className={cn(
+          'inline-block transition-[filter] duration-300',
+          hideBalances && 'blur-[7px] select-none',
+        )}
+      >
+        {children}
+      </span>
+      {hideBalances && <span className="sr-only">Amount hidden</span>}
+    </span>
+  )
+}
 
 export function Money({
   amount,
@@ -14,7 +34,7 @@ export function Money({
   signed?: boolean
   className?: string
 }) {
-  return <span className={cn('tabular-nums', className)}>{formatMoney(amount, { signed })}</span>
+  return <Concealable className={className}>{formatMoney(amount, { signed })}</Concealable>
 }
 
 /** Counts from the previous value to the new one whenever `amount` changes. */
@@ -40,5 +60,9 @@ export function AnimatedMoney({
     return () => controls.stop()
   }, [amount, reduceMotion, value])
 
-  return <motion.span className={cn('tabular-nums', className)}>{text}</motion.span>
+  return (
+    <Concealable className={className}>
+      <motion.span>{text}</motion.span>
+    </Concealable>
+  )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { MotionConfig } from 'motion/react'
+import { PreferencesProvider } from '@/lib/preferences'
 import { DebtProvider } from '@/lib/store'
 import { SheetProvider, sheetTitles, useSheets } from '@/lib/sheets'
 import { ThemeProvider } from '@/lib/theme'
@@ -42,13 +43,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
-        <DebtProvider>
-          <SheetProvider>
-            <ToastProvider>
-              <Shell>{children}</Shell>
-            </ToastProvider>
-          </SheetProvider>
-        </DebtProvider>
+        <PreferencesProvider>
+          <DebtProvider>
+            <SheetProvider>
+              <ToastProvider>
+                <Shell>{children}</Shell>
+              </ToastProvider>
+            </SheetProvider>
+          </DebtProvider>
+        </PreferencesProvider>
       </ThemeProvider>
     </MotionConfig>
   )
