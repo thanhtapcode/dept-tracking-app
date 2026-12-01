@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { FriendAvatar } from './friend-avatar'
-import { Money } from './money'
+import { AnimatedMoney } from './money'
 
 export function FriendListItem({
   id,
@@ -38,7 +38,7 @@ export function FriendListItem({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <div className="text-right">
-            <Money amount={Math.abs(balance)} className={cn('block text-[17px] leading-snug font-semibold', tone)} />
+            <AnimatedMoney amount={Math.abs(balance)} className={cn('block text-[17px] leading-snug font-semibold', tone)} />
             <p className="text-[13px] leading-snug text-muted-foreground">{direction}</p>
           </div>
           <ChevronRight aria-hidden className="size-4 text-muted-foreground" />

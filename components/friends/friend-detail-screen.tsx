@@ -14,7 +14,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { iconButtonVariants } from '@/components/icon-button'
 import { EmptyState } from '@/components/empty-state'
 import { FriendAvatar } from '@/components/friend-avatar'
-import { Money } from '@/components/money'
+import { AnimatedMoney } from '@/components/money'
 import { TransactionItem } from '@/components/transaction-item'
 
 function BackLink() {
@@ -76,7 +76,7 @@ export function FriendDetailScreen({ id }: { id: string }) {
         <h1 id="friend-name" className="mt-4 text-[28px] leading-tight font-semibold text-balance">
           {friend.fullName}
         </h1>
-        <Money amount={Math.abs(balance)} className={cn('mt-2 text-[40px] leading-none font-semibold', balanceTone)} />
+        <AnimatedMoney amount={Math.abs(balance)} className={cn('mt-2 text-[40px] leading-none font-semibold', balanceTone)} />
         <p className="mt-2 text-[17px] text-pretty text-muted-foreground">{balanceSentence(friend.name, balance)}</p>
 
         <div className="mt-6 flex w-full gap-3">

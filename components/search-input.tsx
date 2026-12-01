@@ -10,12 +10,14 @@ export function SearchInput({
   label,
   placeholder,
   className,
+  autoFocus,
 }: {
   value: string
   onChange: (value: string) => void
   label: string
   placeholder?: string
   className?: string
+  autoFocus?: boolean
 }) {
   return (
     <div className={cn('relative', className)}>
@@ -30,6 +32,7 @@ export function SearchInput({
         aria-label={label}
         placeholder={placeholder}
         autoComplete="off"
+        autoFocus={autoFocus}
         spellCheck={false}
         className="h-12 w-full rounded-full border border-border bg-card pr-12 pl-12 text-base text-foreground outline-none transition-shadow placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
       />

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { X } from 'lucide-react'
 import { GlassSurface } from './glass-surface'
@@ -17,6 +17,25 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const dragControls = useDragControls()
+  const [keyboard, setKeyboard] = useState({ inset: 0, maxHeight: 0 })
+
+  // Mobile keyboards shrink only the visual viewport, so lift the sheet and cap its height by hand.
+  useEffect(() => {
+    if (!open) return
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const update = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+      setKeyboard({ inset, maxHeight: Math.floor(Math.min(window.innerHeight * 0.85, viewport.height - 12)) })
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -40,7 +59,7 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center" style={{ paddingBottom: keyboard.inset }}>
           <motion.div
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             initial={{ opacity: 0 }}
@@ -70,7 +89,10 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
               if (info.offset.y > 120 || info.velocity.y > 600) onClose()
             }}
           >
-            <GlassSurface className="flex max-h-[85dvh] min-h-[320px] flex-col rounded-t-[28px] rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]">
+            <GlassSurface
+              className="flex max-h-[85dvh] min-h-[320px] flex-col rounded-t-[28px] rounded-b-none border-b-0 pb-[env(safe-area-inset-bottom)]"
+              style={keyboard.maxHeight > 0 ? { maxHeight: keyboard.maxHeight } : undefined}
+            >
               <div
                 className="flex touch-none justify-center pt-3 pb-1"
                 onPointerDown={(event) => dragControls.start(event)}

@@ -1,31 +1,23 @@
 'use client'
 
 import { MotionConfig } from 'motion/react'
-import { Construction } from 'lucide-react'
-import { DebtProvider, useDebts } from '@/lib/store'
+import { DebtProvider } from '@/lib/store'
 import { SheetProvider, sheetTitles, useSheets } from '@/lib/sheets'
 import { ThemeProvider } from '@/lib/theme'
+import { ToastProvider } from '@/lib/toast'
+import { AddDebtForm } from './add-debt-form'
 import { AddFriendForm } from './add-friend-form'
 import { BottomNavigation } from './bottom-navigation'
 import { BottomSheet } from './bottom-sheet'
-import { EmptyState } from './empty-state'
+import { RecordRepaymentForm } from './record-repayment-form'
 
 function SheetContent() {
-  const { displayedSheet, prefillFriendId } = useSheets()
-  const { getFriend } = useDebts()
+  const { displayedSheet } = useSheets()
 
   if (displayedSheet === 'add-friend') return <AddFriendForm />
-
-  const friend = prefillFriendId ? getFriend(prefillFriendId) : undefined
-  return (
-    <EmptyState
-      icon={Construction}
-      title="Form coming soon"
-      description={
-        friend ? `This form will be pre-filled with ${friend.fullName}.` : 'This sheet will hold the form for this action.'
-      }
-    />
-  )
+  if (displayedSheet === 'add-debt') return <AddDebtForm />
+  if (displayedSheet === 'record-repayment') return <RecordRepaymentForm />
+  return null
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -52,7 +44,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ThemeProvider>
         <DebtProvider>
           <SheetProvider>
-            <Shell>{children}</Shell>
+            <ToastProvider>
+              <Shell>{children}</Shell>
+            </ToastProvider>
           </SheetProvider>
         </DebtProvider>
       </ThemeProvider>
