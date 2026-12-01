@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 1.25rem;
+
+  --background: #f6f7f5;
+  --foreground: #18221c;
+  --card: #ffffff;
+  --card-foreground: #18221c;
+  --popover: #ffffff;
+  --popover-foreground: #18221c;
+  --primary: #216b4a;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f3f0;
+  --secondary-foreground: #18221c;
+  --muted: #f0f3f0;
+  --muted-foreground: #66706a;
+  --accent: #f0f3f0;
+  --accent-foreground: #18221c;
+  --destructive: #c93c3c;
+  --border: #e5e9e5;
+  --input: #e5e9e5;
+  --ring: #216b4a;
+  --positive: #27834c;
+  --negative: #c93c3c;
+  --warning: #d99128;
+
+  --glass-bg: rgb(255 255 255 / 0.7);
+  --glass-border: rgb(255 255 255 / 0.3);
+  --glass-fallback: #ffffff;
+  --glass-shadow: 0 8px 32px rgb(24 34 28 / 0.12), 0 1px 2px rgb(24 34 28 / 0.06);
+
+  --avatar-bg-l: 0.92;
+  --avatar-fg-l: 0.38;
+
+  --nav-height: 72px;
+  --nav-offset: 16px;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #101512;
+  --foreground: #f2f5f2;
+  --card: #181f1b;
+  --card-foreground: #f2f5f2;
+  --popover: #181f1b;
+  --popover-foreground: #f2f5f2;
+  --primary: #76d5a2;
+  --primary-foreground: #0b1a12;
+  --secondary: #222b25;
+  --secondary-foreground: #f2f5f2;
+  --muted: #222b25;
+  --muted-foreground: #a1aca4;
+  --accent: #222b25;
+  --accent-foreground: #f2f5f2;
+  --destructive: #ff8585;
+  --border: #2b352e;
+  --input: #2b352e;
+  --ring: #76d5a2;
+  --positive: #78d59a;
+  --negative: #ff8585;
+  --warning: #f0b45a;
+
+  --glass-bg: rgb(0 0 0 / 0.4);
+  --glass-border: rgb(255 255 255 / 0.1);
+  --glass-fallback: #181f1b;
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.4);
+
+  --avatar-bg-l: 0.32;
+  --avatar-fg-l: 0.86;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+}
+
+@layer components {
+  .glass {
+    background-color: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background-color: var(--glass-fallback);
+    }
+  }
+}
