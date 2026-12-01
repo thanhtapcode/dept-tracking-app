@@ -1,6 +1,8 @@
-import { Users } from 'lucide-react'
-import { PlaceholderScreen } from '@/components/placeholder-screen'
+import type { Metadata } from 'next'
+import { FriendsScreen } from '@/components/friends/friends-screen'
+
+export const metadata: Metadata = { title: 'Friends' }
 
 export default function FriendsPage() {
-  return <PlaceholderScreen title="Friends" icon={Users} description="Everyone you share debts with will be listed here." />
+  return <FriendsScreen />
 }

@@ -8,6 +8,7 @@ export const friends: Friend[] = [
   { id: 'huy', fullName: 'Lê Quang Huy', name: 'Huy' },
   { id: 'linh', fullName: 'Phạm Thùy Linh', name: 'Linh' },
   { id: 'duc', fullName: 'Hoàng Minh Đức', name: 'Đức' },
+  { id: 'ngoc', fullName: 'Võ Bảo Ngọc', name: 'Ngọc' },
 ]
 
 const NOW = Date.now()
@@ -21,6 +22,7 @@ function ago(days: number, hours = 0) {
  * Resulting balances (positive = they owe you):
  *   Minh +500,000  Linh +1,200,000  Đức +750,000
  *   An   -250,000  Huy  -600,000
+ *   Ngọc 0 (settled)
  */
 export const transactions: Transaction[] = [
   // Recent activity
@@ -39,4 +41,10 @@ export const transactions: Transaction[] = [
   { id: 't11', friendId: 'minh', type: 'lent', amount: 200_000, date: ago(27), note: 'Taxi', status: 'confirmed' },
   { id: 't12', friendId: 'huy', type: 'borrowed', amount: 500_000, date: ago(33), note: 'Concert tickets', status: 'confirmed' },
   { id: 't13', friendId: 'duc', type: 'lent', amount: 1_000_000, date: ago(45), note: 'Weekend trip', status: 'confirmed' },
+
+  // Ngọc: everything has been paid back
+  { id: 't14', friendId: 'ngoc', type: 'lent', amount: 300_000, date: ago(52), note: 'Hotpot night', status: 'confirmed' },
+  { id: 't15', friendId: 'ngoc', type: 'repayment', amount: 300_000, date: ago(47), status: 'confirmed' },
+  { id: 't16', friendId: 'ngoc', type: 'borrowed', amount: 100_000, date: ago(24), note: 'Movie tickets', status: 'disputed' },
+  { id: 't17', friendId: 'ngoc', type: 'repayment', amount: 100_000, date: ago(20), status: 'confirmed' },
 ]

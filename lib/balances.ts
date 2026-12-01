@@ -46,6 +46,33 @@ export function analyzeTransactions(transactions: Transaction[]): BalanceAnalysi
   return { balances, repayments, totals: computeTotals(balances) }
 }
 
+export interface TimelineEntry {
+  transaction: Transaction
+  /** Effect on the balance: positive means they owe you more. */
+  delta: number
+  /** Signed balance with this friend right after the transaction. */
+  balanceAfter: number
+}
+
+/** One friend's history with the running balance after each entry, newest first. */
+export function friendTimeline(transactions: Transaction[], friendId: string): TimelineEntry[] {
+  const chronological = transactions
+    .filter((tx) => tx.friendId === friendId)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+
+  let balance = 0
+  const entries: TimelineEntry[] = chronological.map((transaction) => {
+    let delta: number
+    if (transaction.type === 'lent') delta = transaction.amount
+    else if (transaction.type === 'borrowed') delta = -transaction.amount
+    else delta = balance >= 0 ? -transaction.amount : transaction.amount
+    balance += delta
+    return { transaction, delta, balanceAfter: balance }
+  })
+
+  return entries.reverse()
+}
+
 export function computeTotals(balances: Record<string, number>): Totals {
   let owedToYou = 0
   let youOwe = 0

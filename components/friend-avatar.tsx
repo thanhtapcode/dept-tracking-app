@@ -13,6 +13,7 @@ const sizes = {
   sm: 'size-10 text-[15px]',
   md: 'size-11 text-base',
   lg: 'size-14 text-xl',
+  xl: 'size-24 text-4xl',
 }
 
 export function FriendAvatar({

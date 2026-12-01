@@ -1,6 +1,6 @@
-import { UserRound } from 'lucide-react'
-import { PlaceholderScreen } from '@/components/placeholder-screen'
+import { FriendDetailScreen } from '@/components/friends/friend-detail-screen'
 
-export default function FriendDetailPage() {
-  return <PlaceholderScreen title="Friend" icon={UserRound} description="Balance and history with this friend will appear here." />
+export default async function FriendDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  return <FriendDetailScreen id={id} />
 }

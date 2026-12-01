@@ -14,11 +14,13 @@ export function FriendListItem({
   id: string
   name: string
   fullName: string
-  /** Signed: positive means they owe you */
+  /** Signed: positive means they owe you, zero means settled */
   balance: number
   context?: string
 }) {
-  const owesYou = balance > 0
+  const direction = balance > 0 ? 'Owes you' : balance < 0 ? 'You owe' : 'Settled'
+  const tone = balance > 0 ? 'text-positive' : balance < 0 ? 'text-negative' : 'text-muted-foreground'
+
   return (
     <li>
       <Link
@@ -36,11 +38,8 @@ export function FriendListItem({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <div className="text-right">
-            <Money
-              amount={Math.abs(balance)}
-              className={cn('block text-[17px] leading-snug font-semibold', owesYou ? 'text-positive' : 'text-negative')}
-            />
-            <p className="text-[13px] leading-snug text-muted-foreground">{owesYou ? 'Owes you' : 'You owe'}</p>
+            <Money amount={Math.abs(balance)} className={cn('block text-[17px] leading-snug font-semibold', tone)} />
+            <p className="text-[13px] leading-snug text-muted-foreground">{direction}</p>
           </div>
           <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
         </div>

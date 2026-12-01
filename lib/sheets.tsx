@@ -10,19 +10,45 @@ export const sheetTitles: Record<SheetKind, string> = {
   'add-friend': 'Add friend',
 }
 
+interface SheetState {
+  open: boolean
+  kind: SheetKind | null
+  friendId: string | null
+}
+
 interface SheetStore {
+  /** The open sheet, or null when closed. */
   sheet: SheetKind | null
-  openSheet: (kind: SheetKind) => void
+  /** The last opened sheet; stays set while the closing animation plays. */
+  displayedSheet: SheetKind | null
+  /** Friend the sheet should be pre-filled with. */
+  prefillFriendId: string | null
+  openSheet: (kind: SheetKind, options?: { friendId?: string }) => void
   closeSheet: () => void
 }
 
 const SheetContext = createContext<SheetStore | null>(null)
 
 export function SheetProvider({ children }: { children: React.ReactNode }) {
-  const [sheet, setSheet] = useState<SheetKind | null>(null)
-  const openSheet = useCallback((kind: SheetKind) => setSheet(kind), [])
-  const closeSheet = useCallback(() => setSheet(null), [])
-  const value = useMemo(() => ({ sheet, openSheet, closeSheet }), [sheet, openSheet, closeSheet])
+  const [state, setState] = useState<SheetState>({ open: false, kind: null, friendId: null })
+
+  const openSheet = useCallback(
+    (kind: SheetKind, options?: { friendId?: string }) =>
+      setState({ open: true, kind, friendId: options?.friendId ?? null }),
+    [],
+  )
+  const closeSheet = useCallback(() => setState((prev) => ({ ...prev, open: false })), [])
+
+  const value = useMemo<SheetStore>(
+    () => ({
+      sheet: state.open ? state.kind : null,
+      displayedSheet: state.kind,
+      prefillFriendId: state.friendId,
+      openSheet,
+      closeSheet,
+    }),
+    [state, openSheet, closeSheet],
+  )
   return <SheetContext.Provider value={value}>{children}</SheetContext.Provider>
 }
 

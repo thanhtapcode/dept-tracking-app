@@ -2,15 +2,34 @@
 
 import { MotionConfig } from 'motion/react'
 import { Construction } from 'lucide-react'
-import { DebtProvider } from '@/lib/store'
+import { DebtProvider, useDebts } from '@/lib/store'
 import { SheetProvider, sheetTitles, useSheets } from '@/lib/sheets'
 import { ThemeProvider } from '@/lib/theme'
+import { AddFriendForm } from './add-friend-form'
 import { BottomNavigation } from './bottom-navigation'
 import { BottomSheet } from './bottom-sheet'
 import { EmptyState } from './empty-state'
 
+function SheetContent() {
+  const { displayedSheet, prefillFriendId } = useSheets()
+  const { getFriend } = useDebts()
+
+  if (displayedSheet === 'add-friend') return <AddFriendForm />
+
+  const friend = prefillFriendId ? getFriend(prefillFriendId) : undefined
+  return (
+    <EmptyState
+      icon={Construction}
+      title="Form coming soon"
+      description={
+        friend ? `This form will be pre-filled with ${friend.fullName}.` : 'This sheet will hold the form for this action.'
+      }
+    />
+  )
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
-  const { sheet, closeSheet } = useSheets()
+  const { sheet, displayedSheet, closeSheet } = useSheets()
 
   return (
     <>
@@ -20,12 +39,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         </main>
         <BottomNavigation />
       </div>
-      <BottomSheet open={sheet !== null} title={sheet ? sheetTitles[sheet] : ''} onClose={closeSheet}>
-        <EmptyState
-          icon={Construction}
-          title="Form coming soon"
-          description="This sheet will hold the form for this action."
-        />
+      <BottomSheet open={sheet !== null} title={displayedSheet ? sheetTitles[displayedSheet] : ''} onClose={closeSheet}>
+        <SheetContent />
       </BottomSheet>
     </>
   )

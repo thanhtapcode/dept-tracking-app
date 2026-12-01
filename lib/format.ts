@@ -38,6 +38,29 @@ export function formatRelativeDate(iso: string, now: Date, locale = DEFAULT_LOCA
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso))
 }
 
+export function formatShortDate(iso: string, locale = DEFAULT_LOCALE) {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso))
+}
+
+export function formatMonthYear(iso: string, locale = DEFAULT_LOCALE) {
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(iso))
+}
+
+/** Lowercase, accent-free text so "Duc" finds "Đức". */
+export function normalizeText(text: string) {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/đ/gi, 'd')
+    .toLocaleLowerCase()
+}
+
+/** Vietnamese names put the given name last: "Võ Bảo Ngọc" -> "Ngọc". */
+export function givenNameOf(fullName: string) {
+  const parts = fullName.trim().split(/\s+/)
+  return parts[parts.length - 1] ?? fullName
+}
+
 export function getGreeting(now: Date) {
   const hour = now.getHours()
   if (hour < 12) return 'Good morning'
