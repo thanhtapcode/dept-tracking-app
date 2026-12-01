@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { Search } from 'lucide-react'
 import { normalizeText } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import type { Friend } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { FriendAvatar } from './friend-avatar'
@@ -21,6 +22,7 @@ export function FriendPicker({
   caption?: (friend: Friend) => string
   isDisabled?: (friend: Friend) => boolean
 }) {
+  const { t } = useT()
   const labelId = useId()
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
@@ -37,23 +39,33 @@ export function FriendPicker({
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <span id={labelId} className="text-[15px] font-medium">
-          Friend
+          {t('friendPicker.label')}
         </span>
         <button
           type="button"
           aria-pressed={searching}
           onClick={toggleSearch}
-          className="-mr-2 flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-primary outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mr-2 flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-primary outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Search aria-hidden className="size-4" />
-          Search
+          {t('common.search')}
         </button>
       </div>
 
-      {searching && <SearchInput autoFocus value={query} onChange={setQuery} label="Search friends" placeholder="Search friends" />}
+      {searching && (
+        <SearchInput
+          autoFocus
+          value={query}
+          onChange={setQuery}
+          label={t('friends.search')}
+          placeholder={t('friends.search')}
+        />
+      )}
 
       {visible.length === 0 ? (
-        <p className="py-3 text-[14px] text-muted-foreground">No friends match “{query.trim()}”.</p>
+        <p className="py-3 text-[14px] text-muted-foreground">
+          {t('friendPicker.noMatch', { query: query.trim() })}
+        </p>
       ) : (
         <div
           role="radiogroup"
@@ -73,14 +85,14 @@ export function FriendPicker({
                 disabled={disabled}
                 onClick={() => onChange(friend.id)}
                 className={cn(
-                  'flex w-[84px] shrink-0 flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 outline-none transition-[background-color,border-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:pointer-events-none disabled:opacity-50',
+                  'flex min-h-[44px] w-[84px] shrink-0 flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2.5 outline-none transition-[background-color,border-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
                   selected ? 'border-primary bg-primary/10' : 'border-transparent hover:bg-secondary',
                 )}
               >
                 <FriendAvatar name={friend.fullName} size="md" />
-                <span className="max-w-full truncate text-[14px] font-medium">{friend.name}</span>
+                <span className="max-w-full truncate text-[14px] leading-[1.4] font-medium">{friend.name}</span>
                 {captionText !== undefined && (
-                  <span className="max-w-full truncate text-xs text-muted-foreground">{captionText}</span>
+                  <span className="max-w-full truncate text-xs leading-[1.4] text-muted-foreground">{captionText}</span>
                 )}
               </button>
             )

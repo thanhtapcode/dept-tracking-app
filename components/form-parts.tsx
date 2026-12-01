@@ -1,3 +1,6 @@
+'use client'
+
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const textInputClass =
@@ -12,10 +15,11 @@ export function FieldLabel({
   optional?: boolean
   children: React.ReactNode
 }) {
+  const { t } = useT()
   return (
     <label htmlFor={htmlFor} className="text-[15px] font-medium">
       {children}
-      {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+      {optional && <span className="font-normal text-muted-foreground"> {t('common.optional')}</span>}
     </label>
   )
 }

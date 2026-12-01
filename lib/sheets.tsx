@@ -2,12 +2,15 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
-export type SheetKind = 'add-debt' | 'record-repayment' | 'add-friend'
+import type { TranslationKey } from '@/locales'
 
-export const sheetTitles: Record<SheetKind, string> = {
-  'add-debt': 'Add debt',
-  'record-repayment': 'Record repayment',
-  'add-friend': 'Add friend',
+export type SheetKind = 'add-debt' | 'record-repayment' | 'add-friend' | 'nudge'
+
+export const sheetTitleKeys: Record<SheetKind, TranslationKey> = {
+  'add-debt': 'sheet.addDebt',
+  'record-repayment': 'sheet.recordRepayment',
+  'add-friend': 'sheet.addFriend',
+  nudge: 'sheet.nudge',
 }
 
 interface SheetState {

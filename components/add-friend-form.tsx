@@ -3,12 +3,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { givenNameOf, normalizeText } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
 
 export function AddFriendForm() {
+  const { t } = useT()
   const router = useRouter()
   const { friends, addFriend } = useDebts()
   const { closeSheet } = useSheets()
@@ -29,12 +31,12 @@ export function AddFriendForm() {
     const fullName = value.trim().replace(/\s+/g, ' ')
 
     if (!fullName) {
-      setError('Enter your friend\u2019s name.')
+      setError(t('addFriend.nameError'))
       inputRef.current?.focus()
       return
     }
     if (friends.some((friend) => normalizeText(friend.fullName) === normalizeText(fullName))) {
-      setError(`You already have a friend named ${fullName}.`)
+      setError(t('addFriend.duplicate', { name: fullName }))
       inputRef.current?.focus()
       return
     }
@@ -48,7 +50,7 @@ export function AddFriendForm() {
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <label htmlFor={inputId} className="text-[15px] font-medium">
-          Name
+          {t('common.name')}
         </label>
         <input
           ref={inputRef}
@@ -58,7 +60,7 @@ export function AddFriendForm() {
             setValue(event.target.value)
             if (error) setError(null)
           }}
-          placeholder="e.g. Nguyễn Văn Minh"
+          placeholder={t('addFriend.placeholder')}
           autoComplete="off"
           aria-invalid={error !== null}
           aria-describedby={error ? errorId : undefined}
@@ -74,7 +76,7 @@ export function AddFriendForm() {
         )}
       </div>
       <Button type="submit" size="lg" className="w-full">
-        Add friend
+        {t('action.addFriend')}
       </Button>
     </form>
   )

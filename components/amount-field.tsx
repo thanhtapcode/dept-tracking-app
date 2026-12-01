@@ -1,7 +1,7 @@
 'use client'
 
 import { formatAmountInput, parseAmountInput } from '@/lib/amount'
-import { formatMoney } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export function AmountField({
@@ -11,7 +11,7 @@ export function AmountField({
   inputRef,
   invalid,
   describedBy,
-  label = 'Amount in dong',
+  label,
 }: {
   value: number
   onChange: (value: number) => void
@@ -21,6 +21,7 @@ export function AmountField({
   describedBy?: string
   label?: string
 }) {
+  const { t, locale } = useT()
   return (
     <div
       className={cn(
@@ -43,11 +44,11 @@ export function AmountField({
         inputMode="numeric"
         enterKeyHint="done"
         autoComplete="off"
-        aria-label={label}
+        aria-label={label ?? t('amount.label')}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         placeholder="0"
-        value={formatAmountInput(value)}
+        value={formatAmountInput(value, locale)}
         onChange={(event) => onChange(parseAmountInput(event.target.value))}
         onBlur={onBlur}
         className="h-14 min-w-0 flex-1 bg-transparent text-[48px] leading-none font-semibold tabular-nums outline-none placeholder:text-muted-foreground/60"
@@ -68,8 +69,9 @@ export function QuickAmounts({
   /** Chips above this are disabled. */
   max?: number
 }) {
+  const { t, money } = useT()
   return (
-    <div role="group" aria-label="Quick amounts" className="grid grid-cols-4 gap-2">
+    <div role="group" aria-label={t('amount.quick')} className="grid grid-cols-4 gap-2">
       {quickAmounts.map((amount) => {
         const selected = amount === value
         return (
@@ -77,11 +79,11 @@ export function QuickAmounts({
             key={amount}
             type="button"
             aria-pressed={selected}
-            aria-label={formatMoney(amount)}
+            aria-label={money(amount)}
             disabled={max !== undefined && amount > max}
             onClick={() => onPick(amount)}
             className={cn(
-              'h-11 rounded-full border text-[15px] font-medium outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-95 disabled:pointer-events-none disabled:opacity-40',
+              'h-11 rounded-full border text-[15px] font-medium outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40',
               selected
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-card text-foreground hover:bg-secondary',

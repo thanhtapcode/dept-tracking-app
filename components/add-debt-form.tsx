@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { formatMoney } from '@/lib/format'
 import { dateInputToIso, toInputDate } from '@/lib/dates'
+import { useT } from '@/lib/i18n'
 import { friendsByRecency } from '@/lib/recent'
 import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
@@ -17,17 +17,22 @@ import { Button } from './ui/button'
 
 type Direction = 'lent' | 'borrowed'
 
-const directions: { value: Direction; label: string }[] = [
-  { value: 'lent', label: 'They owe me' },
-  { value: 'borrowed', label: 'I owe them' },
-]
-
-const suggestions = ['Dinner', 'Coffee', 'Taxi', 'Tickets']
-
 export function AddDebtForm() {
+  const { t, money } = useT()
   const { friends, transactions, addTransaction } = useDebts()
   const { closeSheet, prefillFriendId } = useSheets()
   const { showToast } = useToast()
+
+  const directions: { value: Direction; label: string }[] = [
+    { value: 'lent', label: t('debt.theyOweMe') },
+    { value: 'borrowed', label: t('debt.iOweThem') },
+  ]
+  const suggestions = [
+    t('suggest.dinner'),
+    t('suggest.coffee'),
+    t('suggest.taxi'),
+    t('suggest.tickets'),
+  ]
 
   const orderedFriends = useMemo(() => friendsByRecency(friends, transactions), [friends, transactions])
 
@@ -51,7 +56,7 @@ export function AddDebtForm() {
   }, [])
 
   const friend = friends.find((item) => item.id === friendId)
-  const amountError = amountTouched && amount === 0 ? 'Enter an amount above ₫0.' : null
+  const amountError = amountTouched && amount === 0 ? t('debt.amountError', { amount: money(0) }) : null
   const canSave = friend !== undefined && amount > 0
 
   function handleSubmit(event: React.FormEvent) {
@@ -67,7 +72,7 @@ export function AddDebtForm() {
       status: 'pending',
     })
     closeSheet()
-    showToast(`Added ${formatMoney(amount)} for ${friend.name}`)
+    showToast(t('debt.added', { amount: money(amount), name: friend.name }))
   }
 
   return (
@@ -86,28 +91,28 @@ export function AddDebtForm() {
 
       <QuickAmounts value={amount} onPick={setAmount} />
 
-      <SegmentedControl label="Direction" options={directions} value={direction} onChange={setDirection} />
+      <SegmentedControl label={t('debt.direction')} options={directions} value={direction} onChange={setDirection} />
 
       <div className="flex flex-col gap-1">
         <FriendPicker friends={orderedFriends} value={friendId} onChange={setFriendId} />
-        {amount > 0 && !friend && <p className="text-[14px] text-muted-foreground">Pick a friend to save.</p>}
+        {amount > 0 && !friend && <p className="text-[14px] text-muted-foreground">{t('debt.pickFriend')}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor={descriptionId} optional>
-          What for?
+          {t('debt.whatFor')}
         </FieldLabel>
         <input
           id={descriptionId}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           maxLength={60}
-          placeholder="e.g. Dinner"
+          placeholder={t('debt.placeholder')}
           autoComplete="off"
           enterKeyHint="done"
           className={textInputClass}
         />
-        <div role="group" aria-label="Suggestions" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('debt.suggestions')} className="flex flex-wrap gap-2">
           {suggestions.map((suggestion) => {
             const selected = description === suggestion
             return (
@@ -117,7 +122,7 @@ export function AddDebtForm() {
                 aria-pressed={selected}
                 onClick={() => setDescription(selected ? '' : suggestion)}
                 className={cn(
-                  'h-10 rounded-full border px-4 text-[15px] font-medium outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-95',
+                  'h-11 rounded-full border px-4 text-[15px] font-medium outline-none transition-[background-color,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
                   selected
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border bg-card text-foreground hover:bg-secondary',
@@ -134,7 +139,7 @@ export function AddDebtForm() {
 
       <SheetFooter>
         <Button type="submit" size="lg" className="w-full" disabled={!canSave}>
-          Save
+          {t('common.save')}
         </Button>
       </SheetFooter>
     </form>

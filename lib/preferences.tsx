@@ -1,9 +1,10 @@
 'use client'
 
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { currentUser } from '@/data/mock'
+import type { Language } from '@/locales'
 
-export type Language = 'en' | 'vi'
+export type { Language }
 export type NotificationKey = 'reminders' | 'repayments' | 'confirmations'
 
 interface Preferences {
@@ -28,6 +29,10 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     repayments: true,
     confirmations: true,
   })
+
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
 
   const value = useMemo<Preferences>(
     () => ({

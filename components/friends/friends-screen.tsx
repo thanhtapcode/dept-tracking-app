@@ -6,6 +6,8 @@ import { SearchX, UserPlus, Users } from 'lucide-react'
 import { sortNewestFirst } from '@/lib/balances'
 import { lastTransactionLabel } from '@/lib/describe'
 import { normalizeText } from '@/lib/format'
+import { useT } from '@/lib/i18n'
+import { easeOut } from '@/lib/motion'
 import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
 import { useNow } from '@/lib/use-now'
@@ -17,12 +19,7 @@ import { SearchInput } from '@/components/search-input'
 
 type Filter = 'all' | 'owed' | 'owe' | 'settled'
 
-const filterOptions: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'owed', label: 'They owe me' },
-  { value: 'owe', label: 'I owe them' },
-  { value: 'settled', label: 'Settled' },
-]
+const filterValues: Filter[] = ['all', 'owed', 'owe', 'settled']
 
 const matchesFilter = (filter: Filter, balance: number) =>
   filter === 'all' ||
@@ -32,11 +29,14 @@ const matchesFilter = (filter: Filter, balance: number) =>
 
 export function FriendsScreen() {
   const now = useNow()
+  const i18n = useT()
+  const { t, locale } = i18n
   const { friends, transactions, balances } = useDebts()
   const { openSheet } = useSheets()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
 
+  const filterOptions = filterValues.map((value) => ({ value, label: t(`filter.${value}`) }))
   const newestFirst = useMemo(() => sortNewestFirst(transactions), [transactions])
 
   const visible = useMemo(() => {
@@ -62,65 +62,62 @@ export function FriendsScreen() {
   return (
     <>
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-[34px] leading-tight font-semibold">Friends</h1>
-        <Button onClick={() => openSheet('add-friend')}>
+        <h1 className="min-w-0 text-[34px] leading-tight font-semibold">{t('friends.title')}</h1>
+        <Button className="shrink-0" onClick={() => openSheet('add-friend')}>
           <UserPlus aria-hidden />
-          Add friend
+          {t('action.addFriend')}
         </Button>
       </header>
 
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.22, ease: easeOut }}
         className="mt-5 flex flex-col gap-3"
       >
-        <SearchInput value={query} onChange={setQuery} label="Search friends" placeholder="Search friends" />
-        <FilterChips label="Filter friends" options={filterOptions} value={filter} onChange={setFilter} />
+        <SearchInput value={query} onChange={setQuery} label={t('friends.search')} placeholder={t('friends.search')} />
+        <FilterChips label={t('friends.filterLabel')} options={filterOptions} value={filter} onChange={setFilter} />
       </motion.div>
 
       <p role="status" className="sr-only">
-        {visible.length} {visible.length === 1 ? 'friend' : 'friends'} shown
+        {t(visible.length === 1 ? 'friends.shownOne' : 'friends.shownMany', { count: visible.length })}
       </p>
 
       <div className="mt-5">
         {visible.length > 0 ? (
           <ul className="divide-y divide-border overflow-hidden rounded-[20px] border border-border bg-card">
-            {visible.map((friend) => {
+            {visible.map((friend, index) => {
               const last = newestFirst.find((tx) => tx.friendId === friend.id)
               return (
                 <FriendListItem
                   key={friend.id}
+                  index={index}
                   id={friend.id}
                   name={friend.name}
                   fullName={friend.fullName}
                   balance={balances[friend.id] ?? 0}
-                  context={last ? lastTransactionLabel(last, now) : 'No transactions yet'}
+                  context={last ? lastTransactionLabel(last, now, i18n) : t('tx.noneYet')}
                 />
               )
             })}
           </ul>
         ) : hasNoFriends ? (
-          <EmptyState
-            icon={Users}
-            title="No friends yet"
-            description="Add a friend to start keeping track of what you owe each other."
-          >
-            <Button onClick={() => openSheet('add-friend')}>Add friend</Button>
+          <EmptyState icon={Users} title={t('friends.emptyTitle')} description={t('friends.emptyBody')}>
+            <Button onClick={() => openSheet('add-friend')}>{t('action.addFriend')}</Button>
           </EmptyState>
         ) : (
           <EmptyState
             icon={SearchX}
-            title="No friends found"
+            title={t('friends.noMatchTitle')}
             description={
               query.trim()
-                ? `Nobody matches \u201C${query.trim()}\u201D with this filter.`
-                : 'Nobody fits this filter right now.'
+                ? t('friends.noMatchQuery', { query: query.trim() })
+                : t('friends.noMatchFilter')
             }
           >
             {isFiltering && (
               <Button variant="secondary" onClick={resetFilters}>
-                Clear search and filters
+                {t('friends.clearFilters')}
               </Button>
             )}
           </EmptyState>

@@ -1,6 +1,7 @@
 'use client'
 
 import { Search, X } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { IconButton } from './icon-button'
 
@@ -19,6 +20,7 @@ export function SearchInput({
   className?: string
   autoFocus?: boolean
 }) {
+  const { t } = useT()
   return (
     <div className={cn('relative', className)}>
       <Search
@@ -38,7 +40,7 @@ export function SearchInput({
       />
       {value && (
         <IconButton
-          label="Clear search"
+          label={t('common.clearSearch')}
           variant="ghost"
           className="absolute top-1/2 right-0.5 size-11 -translate-y-1/2"
           onClick={() => onChange('')}

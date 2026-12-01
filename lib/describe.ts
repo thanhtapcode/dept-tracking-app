@@ -1,23 +1,22 @@
+import type { I18n, TFn } from '@/locales'
 import { formatMoney, formatRelativeDate } from './format'
 import type { Transaction } from './types'
 
-export function describeTransaction(tx: Transaction, friendName: string, repaymentReceived: boolean) {
-  if (tx.type === 'lent') return `You lent ${friendName}`
-  if (tx.type === 'borrowed') return `You borrowed from ${friendName}`
-  return repaymentReceived ? `${friendName} repaid you` : `You repaid ${friendName}`
+export function describeTransaction(tx: Transaction, friendName: string, repaymentReceived: boolean, t: TFn) {
+  if (tx.type === 'lent') return t('tx.youLent', { name: friendName })
+  if (tx.type === 'borrowed') return t('tx.youBorrowed', { name: friendName })
+  return repaymentReceived ? t('tx.repaidYou', { name: friendName }) : t('tx.youRepaid', { name: friendName })
 }
 
-const typeLabel = { lent: 'lent', borrowed: 'borrowed', repayment: 'repayment' } as const
-
 /** "Last: taxi · 3 days ago" */
-export function lastTransactionLabel(tx: Transaction, now: Date) {
-  const what = tx.note ? tx.note.toLocaleLowerCase() : typeLabel[tx.type]
-  return `Last: ${what} · ${formatRelativeDate(tx.date, now)}`
+export function lastTransactionLabel(tx: Transaction, now: Date, { t, locale }: I18n) {
+  const what = tx.note ? tx.note.toLocaleLowerCase(locale) : t(`type.${tx.type}`)
+  return t('tx.last', { what, when: formatRelativeDate(tx.date, now, locale) })
 }
 
 /** One plain sentence about where you stand with a friend. */
-export function balanceSentence(friendName: string, balance: number) {
-  if (balance > 0) return `${friendName} owes you ${formatMoney(balance)}`
-  if (balance < 0) return `You owe ${friendName} ${formatMoney(-balance)}`
-  return `You and ${friendName} are all settled up`
+export function balanceSentence(friendName: string, balance: number, { t, locale }: I18n) {
+  if (balance > 0) return t('balance.owesYou', { name: friendName, amount: formatMoney(balance, { locale }) })
+  if (balance < 0) return t('balance.youOwe', { name: friendName, amount: formatMoney(-balance, { locale }) })
+  return t('balance.settled', { name: friendName })
 }

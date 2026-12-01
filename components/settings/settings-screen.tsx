@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { Pencil } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import { usePreferences, type Language } from '@/lib/preferences'
 import { useTheme, type Theme } from '@/lib/theme'
 import { useToast } from '@/lib/toast'
@@ -14,18 +15,14 @@ import { ActionRow, ChoiceRow, SettingsGroup, ToggleRow, ValueRow } from './sett
 
 const MAX_NAME_LENGTH = 24
 
+/** Each language is named in itself, so it stays readable whatever the app is set to. */
 const languageOptions: { value: Language; label: string }[] = [
   { value: 'en', label: 'English' },
   { value: 'vi', label: 'Tiếng Việt' },
 ]
 
-const themeOptions: { value: Theme; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'System' },
-]
-
 function ProfileGroup() {
+  const { t } = useT()
   const { profileName, setProfileName } = usePreferences()
   const { showToast } = useToast()
   const [editing, setEditing] = useState(false)
@@ -49,29 +46,29 @@ function ProfileGroup() {
     event.preventDefault()
     const next = draft.trim().replace(/\s+/g, ' ')
     if (!next) {
-      setError('Enter the name your friends know you by.')
+      setError(t('settings.nameError'))
       inputRef.current?.focus()
       return
     }
     setProfileName(next)
     setEditing(false)
-    showToast('Name updated')
+    showToast(t('settings.nameUpdated'))
   }
 
   return (
-    <SettingsGroup title="Profile">
+    <SettingsGroup title={t('settings.profile')}>
       <div className="flex items-center gap-4 px-4 py-4">
         <FriendAvatar name={profileName} size="lg" />
         <div className="min-w-0">
-          <p className="truncate text-xl font-semibold">{profileName}</p>
-          <p className="text-[14px] text-muted-foreground">How friends see you</p>
+          <p className="truncate text-xl leading-[1.4] font-semibold">{profileName}</p>
+          <p className="text-[14px] text-muted-foreground">{t('settings.howFriendsSeeYou')}</p>
         </div>
       </div>
 
       {editing ? (
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 px-4 py-4">
           <label htmlFor={inputId} className="text-[15px] font-medium">
-            Name
+            {t('common.name')}
           </label>
           <input
             ref={inputRef}
@@ -94,77 +91,89 @@ function ProfileGroup() {
           )}
           <div className="flex gap-2">
             <Button type="submit" className="flex-1">
-              Save
+              {t('common.save')}
             </Button>
             <Button variant="secondary" className="flex-1" onClick={() => setEditing(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
           </div>
         </form>
       ) : (
-        <ActionRow label="Edit name" icon={<Pencil aria-hidden />} onClick={startEditing} />
+        <ActionRow label={t('settings.editName')} icon={<Pencil aria-hidden />} onClick={startEditing} />
       )}
     </SettingsGroup>
   )
 }
 
 export function SettingsScreen() {
+  const { t } = useT()
   const { language, setLanguage, hideBalances, setHideBalances, notifications, setNotification } = usePreferences()
   const { theme, setTheme } = useTheme()
   const { showToast } = useToast()
 
+  const themeOptions: { value: Theme; label: string }[] = [
+    { value: 'light', label: t('theme.light') },
+    { value: 'dark', label: t('theme.dark') },
+    { value: 'system', label: t('theme.system') },
+  ]
+
   return (
     <>
       <header>
-        <h1 className="text-[34px] leading-tight font-bold">Settings</h1>
+        <h1 className="text-[34px] leading-tight font-bold">{t('settings.title')}</h1>
       </header>
 
       <ProfileGroup />
 
-      <SettingsGroup title="Preferences" footer="App translations are coming soon.">
-        <ChoiceRow label="Language">
-          <SegmentedControl label="Language" options={languageOptions} value={language} onChange={setLanguage} />
+      <SettingsGroup title={t('settings.preferences')}>
+        <ChoiceRow label={t('settings.language')}>
+          <SegmentedControl
+            label={t('settings.language')}
+            options={languageOptions}
+            value={language}
+            onChange={setLanguage}
+          />
         </ChoiceRow>
-        <ChoiceRow label="Theme">
-          <SegmentedControl label="Theme" options={themeOptions} value={theme} onChange={setTheme} />
+        <ChoiceRow label={t('settings.theme')}>
+          <SegmentedControl label={t('settings.theme')} options={themeOptions} value={theme} onChange={setTheme} />
         </ChoiceRow>
-        <ValueRow label="Currency" value="Vietnamese đồng (₫)" />
+        <ValueRow label={t('settings.currency')} value={t('settings.currencyValue')} />
       </SettingsGroup>
 
-      <SettingsGroup title="Notifications">
+      <SettingsGroup title={t('settings.notifications')}>
         <ToggleRow
-          label="Reminders"
-          description="A nudge when a debt has been open for a while."
+          label={t('settings.reminders')}
+          description={t('settings.remindersDesc')}
           checked={notifications.reminders}
           onChange={(enabled) => setNotification('reminders', enabled)}
         />
         <ToggleRow
-          label="Repayments"
-          description="When a friend records a repayment to you."
+          label={t('settings.repayments')}
+          description={t('settings.repaymentsDesc')}
           checked={notifications.repayments}
           onChange={(enabled) => setNotification('repayments', enabled)}
         />
         <ToggleRow
-          label="Confirmations"
-          description="When a friend confirms or disputes an entry."
+          label={t('settings.confirmations')}
+          description={t('settings.confirmationsDesc')}
           checked={notifications.confirmations}
           onChange={(enabled) => setNotification('confirmations', enabled)}
         />
       </SettingsGroup>
 
-      <SettingsGroup title="Privacy">
+      <SettingsGroup title={t('settings.privacy')}>
         <ToggleRow
-          label="Hide balances"
-          description="Blur amounts so nobody can read them over your shoulder."
+          label={t('settings.hideBalances')}
+          description={t('settings.hideBalancesDesc')}
           checked={hideBalances}
           onChange={setHideBalances}
         />
       </SettingsGroup>
 
-      <SettingsGroup title="About">
-        <ValueRow label="Version" value="1.0.0" />
-        <ActionRow label="Terms of Service" onClick={() => showToast('Terms will be published at launch')} />
-        <ActionRow label="Privacy Policy" onClick={() => showToast('Privacy policy will be published at launch')} />
+      <SettingsGroup title={t('settings.about')}>
+        <ValueRow label={t('settings.version')} value="1.0.0" />
+        <ActionRow label={t('settings.terms')} onClick={() => showToast(t('settings.termsToast'))} />
+        <ActionRow label={t('settings.privacyPolicy')} onClick={() => showToast(t('settings.privacyToast'))} />
       </SettingsGroup>
     </>
   )

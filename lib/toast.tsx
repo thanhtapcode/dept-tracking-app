@@ -35,7 +35,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+var(--nav-offset)+env(safe-area-inset-bottom)+12px)] z-[60] mx-auto flex max-w-[430px] justify-center px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+var(--nav-offset)+env(safe-area-inset-bottom)+12px)] z-[60] mx-auto flex max-w-[430px] justify-center px-4 lg:bottom-8 lg:left-[var(--sidebar-width)] lg:max-w-none"
       >
         <AnimatePresence mode="wait">
           {toast && (

@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { dateInputToIso, toInputDate } from '@/lib/dates'
 import { balanceSentence } from '@/lib/describe'
-import { formatMoney } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { friendsByRecency, lastActivityByFriend } from '@/lib/recent'
 import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
@@ -15,6 +15,8 @@ import { FriendPicker } from './friend-picker'
 import { Button } from './ui/button'
 
 export function RecordRepaymentForm() {
+  const i18n = useT()
+  const { t, money } = i18n
   const { friends, transactions, balances, addTransaction } = useDebts()
   const { closeSheet, prefillFriendId } = useSheets()
   const { showToast } = useToast()
@@ -63,20 +65,17 @@ export function RecordRepaymentForm() {
 
   let message: { tone: 'error' | 'ok' | 'info'; text: string } | null = null
   if (overpaid) {
-    message = {
-      tone: 'error',
-      text: `That's more than the ${formatMoney(outstanding)} outstanding. Enter ${formatMoney(outstanding)} or less.`,
-    }
+    message = { tone: 'error', text: t('repay.tooMuch', { outstanding: money(outstanding) }) }
   } else if (emptyError) {
-    message = { tone: 'error', text: 'Enter an amount above ₫0.' }
+    message = { tone: 'error', text: t('debt.amountError', { amount: money(0) }) }
   } else if (friend && amount > 0) {
     const remaining = outstanding - amount
     message =
       remaining === 0
-        ? { tone: 'ok', text: 'Fully settled' }
-        : { tone: 'info', text: `Remaining after this: ${formatMoney(remaining)}` }
+        ? { tone: 'ok', text: t('repay.settled') }
+        : { tone: 'info', text: t('repay.remaining', { amount: money(remaining) }) }
   } else if (prefillSettled && !friend && prefill) {
-    message = { tone: 'info', text: `${prefill.name} is all settled up, so there's nothing to repay.` }
+    message = { tone: 'info', text: t('repay.prefillSettled', { name: prefill.name }) }
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -97,10 +96,10 @@ export function RecordRepaymentForm() {
 
     const settled = amount === outstanding
     const text = received
-      ? `Recorded ${formatMoney(amount)} from ${friend.name}`
-      : `Recorded ${formatMoney(amount)} paid to ${friend.name}`
+      ? t('repay.recordedFrom', { amount: money(amount), name: friend.name })
+      : t('repay.recordedTo', { amount: money(amount), name: friend.name })
     closeSheet()
-    showToast(settled ? `${text}. All settled.` : text)
+    showToast(settled ? t('repay.allSettled', { text }) : text)
   }
 
   return (
@@ -109,12 +108,12 @@ export function RecordRepaymentForm() {
         friends={orderedFriends}
         value={friendId}
         onChange={setFriendId}
-        caption={(item) => (outstandingOf(item.id) === 0 ? 'Settled' : formatMoney(outstandingOf(item.id)))}
+        caption={(item) => (outstandingOf(item.id) === 0 ? t('direction.settled') : money(outstandingOf(item.id)))}
         isDisabled={(item) => outstandingOf(item.id) === 0}
       />
 
       {friend && (
-        <p className="rounded-2xl bg-secondary px-4 py-3 text-[15px]">{balanceSentence(friend.name, balance)}</p>
+        <p className="rounded-2xl bg-secondary px-4 py-3 text-[15px]">{balanceSentence(friend.name, balance, i18n)}</p>
       )}
 
       <div className="flex flex-col gap-2">
@@ -125,7 +124,7 @@ export function RecordRepaymentForm() {
           inputRef={amountRef}
           invalid={message?.tone === 'error'}
           describedBy={message ? messageId : undefined}
-          label="Repayment amount in dong"
+          label={t('repay.amountLabel')}
         />
         {message &&
           (message.tone === 'error' ? (
@@ -149,7 +148,7 @@ export function RecordRepaymentForm() {
 
       {friend && outstanding > 0 && (
         <Button type="button" variant="secondary" onClick={() => setAmount(outstanding)}>
-          Settle in full · {formatMoney(outstanding)}
+          {t('repay.settleFull', { amount: money(outstanding) })}
         </Button>
       )}
 
@@ -157,14 +156,14 @@ export function RecordRepaymentForm() {
 
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor={noteId} optional>
-          Note
+          {t('repay.note')}
         </FieldLabel>
         <input
           id={noteId}
           value={note}
           onChange={(event) => setNote(event.target.value)}
           maxLength={80}
-          placeholder="e.g. Bank transfer"
+          placeholder={t('repay.notePlaceholder')}
           autoComplete="off"
           enterKeyHint="done"
           className={textInputClass}
@@ -173,7 +172,7 @@ export function RecordRepaymentForm() {
 
       <SheetFooter>
         <Button type="submit" size="lg" className="w-full" disabled={!canSave}>
-          Save repayment
+          {t('repay.save')}
         </Button>
       </SheetFooter>
     </form>

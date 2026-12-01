@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { X } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import { GlassSurface } from './glass-surface'
 import { IconButton } from './icon-button'
 
@@ -14,6 +15,7 @@ interface BottomSheetProps {
 }
 
 export function BottomSheet({ open, title, onClose, children }: BottomSheetProps) {
+  const { t } = useT()
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const dragControls = useDragControls()
@@ -103,7 +105,7 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
                 <h2 id={titleId} className="text-xl font-semibold">
                   {title}
                 </h2>
-                <IconButton label="Close" variant="ghost" onClick={onClose}>
+                <IconButton label={t('common.close')} variant="ghost" onClick={onClose}>
                   <X aria-hidden />
                 </IconButton>
               </div>

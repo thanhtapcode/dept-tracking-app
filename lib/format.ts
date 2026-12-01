@@ -1,3 +1,5 @@
+import type { TFn } from '@/locales'
+
 export const DEFAULT_LOCALE = 'en'
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>()
@@ -61,11 +63,11 @@ export function givenNameOf(fullName: string) {
   return parts[parts.length - 1] ?? fullName
 }
 
-export function getGreeting(now: Date) {
+export function getGreeting(now: Date, t: TFn) {
   const hour = now.getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
+  if (hour < 12) return t('greeting.morning')
+  if (hour < 18) return t('greeting.afternoon')
+  return t('greeting.evening')
 }
 
 export function getInitials(name: string) {
