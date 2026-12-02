@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { LogOut, Pencil } from 'lucide-react'
+import { signOut } from '@/app/actions'
 import { useT } from '@/lib/i18n'
 import { usePreferences, type Language } from '@/lib/preferences'
 import { useTheme, type Theme } from '@/lib/theme'
@@ -110,6 +112,21 @@ export function SettingsScreen() {
   const { language, setLanguage, hideBalances, setHideBalances, notifications, setNotification } = usePreferences()
   const { theme, setTheme } = useTheme()
   const { showToast } = useToast()
+  const router = useRouter()
+  const [isSigningOut, startSignOut] = useTransition()
+
+  function handleSignOut() {
+    if (isSigningOut) return
+    startSignOut(async () => {
+      const result = await signOut()
+      if (result.ok) {
+        router.replace('/login')
+        router.refresh()
+      } else {
+        showToast(t('settings.signOutError'))
+      }
+    })
+  }
 
   const themeOptions: { value: Theme; label: string }[] = [
     { value: 'light', label: t('theme.light') },
@@ -174,6 +191,10 @@ export function SettingsScreen() {
         <ValueRow label={t('settings.version')} value="1.0.0" />
         <ActionRow label={t('settings.terms')} onClick={() => showToast(t('settings.termsToast'))} />
         <ActionRow label={t('settings.privacyPolicy')} onClick={() => showToast(t('settings.privacyToast'))} />
+      </SettingsGroup>
+
+      <SettingsGroup title={t('settings.account')}>
+        <ActionRow label={t('settings.signOut')} icon={<LogOut aria-hidden />} onClick={handleSignOut} chevron={false} />
       </SettingsGroup>
     </>
   )

@@ -154,6 +154,9 @@ export const en = {
   'settings.privacyPolicy': 'Privacy Policy',
   'settings.termsToast': 'Terms will be published at launch',
   'settings.privacyToast': 'Privacy policy will be published at launch',
+  'settings.account': 'Account',
+  'settings.signOut': 'Sign out',
+  'settings.signOutError': 'Could not sign out. Try again.',
 
   // Sheets and forms
   'sheet.addDebt': 'Add debt',

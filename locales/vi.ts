@@ -156,6 +156,9 @@ export const vi: Dictionary = {
   'settings.privacyPolicy': 'Chính sách quyền riêng tư',
   'settings.termsToast': 'Điều khoản sẽ được công bố khi ra mắt',
   'settings.privacyToast': 'Chính sách quyền riêng tư sẽ được công bố khi ra mắt',
+  'settings.account': 'Tài khoản',
+  'settings.signOut': 'Đăng xuất',
+  'settings.signOutError': 'Không thể đăng xuất. Vui lòng thử lại.',
 
   // Sheets and forms
   'sheet.addDebt': 'Thêm khoản nợ',

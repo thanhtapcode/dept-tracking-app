@@ -175,6 +175,13 @@ export async function updateProfile(input: z.input<typeof profileSchema>): Promi
   return { ok: true }
 }
 
+export async function signOut(): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signOut()
+  if (error) return fail('failed')
+  return { ok: true }
+}
+
 /** Fills an empty account with the demo friends. Does nothing if the user already has friends. */
 export async function loadSampleData(): Promise<ActionResult> {
   const { supabase, user } = await getContext()
