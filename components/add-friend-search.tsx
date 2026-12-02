@@ -50,12 +50,12 @@ export function AddFriendSearch() {
       const result = await sendFriendRequest({ userId: match.userId })
       if (!result.ok) {
         const errorKey =
-      result.error === 'already_requested'
-        ? 'addFriend.alreadyRequested'
-        : result.error === 'already_friends'
-          ? 'addFriend.alreadyFriends'
-          : 'common.saveFailed'
-    showToast(t(errorKey))
+          result.error === 'already_requested'
+            ? 'addFriend.alreadyRequested'
+            : result.error === 'already_friends'
+              ? 'addFriend.alreadyFriends'
+              : 'common.saveFailed'
+        showToast(t(errorKey))
         return
       }
       showToast(t('addFriend.requestSent', { name: match.displayName || contact.trim() }))

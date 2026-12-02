@@ -216,14 +216,26 @@ export async function sendFriendRequest(input: z.input<typeof requestTargetSchem
 
   if (parsed.data.userId === user.id) return fail('validation')
 
-  const { data: existingFriend, error: friendError } = await supabase
-    .from('friends')
-    .select('id')
-    .eq('owner_id', user.id)
-    .eq('linked_user_id', parsed.data.userId)
-    .maybeSingle()
-  if (friendError) return fail('failed')
-  if (existingFriend) return fail('already_friends')
+  const [{ data: existingFriend, error: friendError }, { data: acceptedRequest, error: acceptedError }] =
+    await Promise.all([
+      supabase
+        .from('friends')
+        .select('id')
+        .eq('owner_id', user.id)
+        .eq('linked_user_id', parsed.data.userId)
+        .maybeSingle(),
+      supabase
+        .from('friend_requests')
+        .select('id')
+        .eq('status', 'accepted')
+        .or(
+          `and(from_user_id.eq.${user.id},to_user_id.eq.${parsed.data.userId}),and(from_user_id.eq.${parsed.data.userId},to_user_id.eq.${user.id})`,
+        )
+        .limit(1)
+        .maybeSingle(),
+    ])
+  if (friendError || acceptedError) return fail('failed')
+  if (existingFriend || acceptedRequest) return fail('already_friends')
 
   const { error } = await supabase
     .from('friend_requests')
