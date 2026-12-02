@@ -13,6 +13,7 @@ import { EditDebtForm } from './edit-debt-form'
 import { AddFriendForm } from './add-friend-form'
 import { BottomNavigation } from './bottom-navigation'
 import { BottomSheet } from './bottom-sheet'
+import { NotificationsRealtime } from './notifications/notifications-realtime'
 import { NudgeSheet } from './nudge-sheet'
 import { RecordRepaymentForm } from './record-repayment-form'
 import { Sidebar } from './sidebar'
@@ -34,6 +35,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <NotificationsRealtime />
       <div inert={sheet !== null}>
         <Sidebar />
         <div className="lg:pl-[var(--sidebar-width)]">
