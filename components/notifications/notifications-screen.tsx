@@ -3,9 +3,10 @@
 import { useMemo, useState } from 'react'
 import { Bell, SearchX } from 'lucide-react'
 import { formatTime } from '@/lib/activity'
+import { formatMoney } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { useNotifications } from '@/lib/use-notifications'
-import type { NotificationFilter, NotificationItem, NotificationType } from '@/lib/notifications'
+import type { NotificationFilter, NotificationItem } from '@/lib/notifications'
 import { EmptyState } from '@/components/empty-state'
 import { FilterChips } from '@/components/filter-chips'
 import { HeaderActions } from '@/components/header-actions'
@@ -13,11 +14,6 @@ import { NotificationRow } from '@/components/notifications/notification-row'
 import { Button } from '@/components/ui/button'
 
 const filterValues: NotificationFilter[] = ['all', 'friends']
-
-const messageKeys = {
-  FRIEND_REQUEST_RECEIVED: 'notifications.friendRequestReceived',
-  FRIEND_REQUEST_ACCEPTED: 'notifications.friendRequestAccepted',
-} as const satisfies Record<NotificationType, string>
 
 function matches(item: NotificationItem, filter: NotificationFilter) {
   return filter === 'all' || item.type.startsWith('FRIEND_')
@@ -34,6 +30,32 @@ export function NotificationsScreen() {
   }))
 
   const visible = useMemo(() => items.filter((item) => matches(item, filter)), [items, filter])
+
+  const describe = (item: NotificationItem) => {
+    const name = item.actor_name
+    const amount = typeof item.params.amount === 'number' ? formatMoney(item.params.amount, { locale }) : ''
+
+    switch (item.type) {
+      case 'FRIEND_REQUEST_RECEIVED':
+        return t('notifications.friendRequestReceived', { name })
+      case 'FRIEND_REQUEST_ACCEPTED':
+        return t('notifications.friendRequestAccepted', { name })
+      case 'DEBT_CREATED':
+        return item.params.type === 'borrowed'
+          ? t('notifications.debtCreatedOwe', { name, amount })
+          : t('notifications.debtCreatedOwed', { name, amount })
+      case 'DEBT_UPDATED':
+        return t('notifications.debtUpdated', { name, amount })
+      case 'DEBT_DELETED':
+        return t('notifications.debtDeleted', { name, amount })
+      case 'REPAYMENT_CREATED':
+        return item.params.type === 'repayment_received'
+          ? t('notifications.repaymentReceived', { name, amount })
+          : t('notifications.repaymentSent', { name, amount })
+      case 'DEBT_SETTLED':
+        return t('notifications.debtSettled', { name })
+    }
+  }
 
   return (
     <>
@@ -76,7 +98,7 @@ export function NotificationsScreen() {
             <NotificationRow
               key={item.id}
               item={item}
-              message={t(messageKeys[item.type], { name: item.actor_name })}
+              message={describe(item)}
               timeLabel={formatTime(item.created_at, locale)}
               unreadLabel={t('notifications.unread')}
               onOpen={(id) => void markRead(id)}

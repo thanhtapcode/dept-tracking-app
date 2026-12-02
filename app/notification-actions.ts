@@ -6,7 +6,7 @@ import type { NotificationItem } from '@/lib/notifications'
 
 type NotificationResult<T> = { ok: true; data: T } | { ok: false; error: 'not_signed_in' | 'load_failed' | 'update_failed' }
 
-const NOTIFICATION_COLUMNS = 'id, actor_name, type, related_id, read_at, created_at'
+const NOTIFICATION_COLUMNS = 'id, actor_name, type, params, related_id, read_at, created_at'
 const notificationIdSchema = z.string().uuid()
 
 export async function listNotifications(): Promise<NotificationResult<NotificationItem[]>> {

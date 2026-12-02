@@ -69,6 +69,19 @@ export async function addFriend(input: { name: string }): Promise<ActionResult<{
   return { ok: true, id: data.id as string }
 }
 
+const transactionErrorCodes: [string, ActionError][] = [
+  ['friend_not_found', 'not_found'],
+  ['not_found', 'not_found'],
+  ['not_editable', 'validation'],
+  ['nothing_owed', 'nothing_owed'],
+  ['exceeds_balance', 'exceeds_balance'],
+]
+
+/** Maps an exception raised by a shared-transaction function to an action error. */
+function mapTransactionError(message: string): ActionError {
+  return transactionErrorCodes.find(([code]) => message.includes(code))?.[1] ?? 'failed'
+}
+
 const debtSchema = z.object({
   friendId: z.uuid(),
   type: z.enum(['lent', 'borrowed']),
@@ -86,20 +99,17 @@ export async function addDebt(input: z.input<typeof debtSchema>): Promise<Action
   const { supabase, user } = await getContext()
   if (!user) return fail('not_authenticated')
 
-  const { error } = await supabase.from('transactions').insert({
-    owner_id: user.id,
-    friend_id: friendId,
-    type,
-    amount,
-    note,
-    occurred_on: occurredOn,
-    idempotency_key: idempotencyKey,
+  const { error } = await supabase.rpc('create_shared_debt', {
+    p_friend_id: friendId,
+    p_type: type,
+    p_amount: amount,
+    p_note: note,
+    p_occurred_on: occurredOn,
+    p_idempotency_key: idempotencyKey,
   })
 
   // 23505: this idempotency key was already saved, so a retry is a success.
-  if (error && error.code !== '23505') {
-    return fail(error.code === '42501' ? 'not_found' : 'failed')
-  }
+  if (error && error.code !== '23505') return fail(mapTransactionError(error.message))
 
   refresh()
   return { ok: true }
@@ -129,12 +139,52 @@ export async function recordRepayment(input: z.input<typeof repaymentSchema>): P
     p_idempotency_key: idempotencyKey,
   })
 
-  if (error) {
-    if (error.message.includes('exceeds_balance')) return fail('exceeds_balance')
-    if (error.message.includes('nothing_owed')) return fail('nothing_owed')
-    if (error.message.includes('friend_not_found')) return fail('not_found')
-    return fail('failed')
-  }
+  if (error) return fail(mapTransactionError(error.message))
+
+  refresh()
+  return { ok: true }
+}
+
+const sharedTransactionEditSchema = z.object({
+  transactionId: z.uuid(),
+  amount: amountSchema,
+  note: noteSchema,
+})
+
+export async function updateSharedTransaction(
+  input: z.input<typeof sharedTransactionEditSchema>,
+): Promise<ActionResult> {
+  const parsed = sharedTransactionEditSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+  const { transactionId, amount, note } = parsed.data
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase.rpc('update_shared_transaction', {
+    p_id: transactionId,
+    p_amount: amount,
+    p_note: note,
+  })
+  if (error) return fail(mapTransactionError(error.message))
+
+  refresh()
+  return { ok: true }
+}
+
+const sharedTransactionDeleteSchema = z.object({ transactionId: z.uuid() })
+
+export async function deleteSharedTransaction(
+  input: z.input<typeof sharedTransactionDeleteSchema>,
+): Promise<ActionResult> {
+  const parsed = sharedTransactionDeleteSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase.rpc('delete_shared_transaction', { p_id: parsed.data.transactionId })
+  if (error) return fail(mapTransactionError(error.message))
 
   refresh()
   return { ok: true }
