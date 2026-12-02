@@ -9,6 +9,7 @@ import { ThemeProvider } from '@/lib/theme'
 import type { AppData } from '@/lib/types'
 import { ToastProvider } from '@/lib/toast'
 import { AddDebtForm } from './add-debt-form'
+import { EditDebtForm } from './edit-debt-form'
 import { AddFriendForm } from './add-friend-form'
 import { BottomNavigation } from './bottom-navigation'
 import { BottomSheet } from './bottom-sheet'
@@ -21,6 +22,7 @@ function SheetContent() {
 
   if (displayedSheet === 'add-friend') return <AddFriendForm />
   if (displayedSheet === 'add-debt') return <AddDebtForm />
+  if (displayedSheet === 'edit-debt') return <EditDebtForm />
   if (displayedSheet === 'record-repayment') return <RecordRepaymentForm />
   if (displayedSheet === 'nudge') return <NudgeSheet />
   return null

@@ -1,9 +1,11 @@
 'use client'
 
-import { Fragment, useMemo } from 'react'
+import { Fragment, useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { motion } from 'motion/react'
 import { ArrowLeft, HandCoins, MessageCircleHeart, Plus, UserX } from 'lucide-react'
+import { deleteSharedTransaction, removeFriendship } from '@/app/actions'
 import { friendTimeline } from '@/lib/balances'
 import { balanceSentence, describeTransaction } from '@/lib/describe'
 import { formatMonthYear, formatShortDate } from '@/lib/format'
@@ -11,6 +13,7 @@ import { useT } from '@/lib/i18n'
 import { easeOut } from '@/lib/motion'
 import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
+import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { iconButtonVariants } from '@/components/icon-button'
@@ -28,11 +31,82 @@ function BackLink() {
   )
 }
 
+function UnfriendSection({ friendId, name }: { friendId: string; name: string }) {
+  const { t } = useT()
+  const router = useRouter()
+  const { showToast } = useToast()
+  const [confirming, setConfirming] = useState(false)
+  const [isRemoving, startRemoving] = useTransition()
+
+  function handleConfirm() {
+    if (isRemoving) return
+    startRemoving(async () => {
+      const result = await removeFriendship({ friendId })
+      if (!result.ok) {
+        showToast(t('common.saveFailed'))
+        return
+      }
+      router.push('/friends')
+      router.refresh()
+      showToast(t('unfriend.done', { name }))
+    })
+  }
+
+  if (!confirming) {
+    return (
+      <Button size="lg" variant="secondary" className="w-full" onClick={() => setConfirming(true)}>
+        <UserX aria-hidden />
+        {t('unfriend.action')}
+      </Button>
+    )
+  }
+
+  return (
+    <form
+      aria-labelledby="unfriend-title"
+      onSubmit={(event) => {
+        event.preventDefault()
+        handleConfirm()
+      }}
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4"
+    >
+      <h3 id="unfriend-title" className="text-[17px] leading-snug font-semibold text-balance">
+        {t('unfriend.title', { name })}
+      </h3>
+      <p className="text-[14px] text-pretty text-muted-foreground">{t('unfriend.body')}</p>
+      <div className="flex flex-col gap-3 min-[420px]:flex-row">
+        <Button
+          type="button"
+          size="lg"
+          variant="secondary"
+          className="min-w-0 min-[420px]:flex-1"
+          disabled={isRemoving}
+          onClick={() => setConfirming(false)}
+        >
+          {t('common.cancel')}
+        </Button>
+        <Button
+          type="submit"
+          size="lg"
+          variant="secondary"
+          className="min-w-0 text-negative min-[420px]:flex-1"
+          disabled={isRemoving}
+        >
+          {t('unfriend.confirm')}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 export function FriendDetailScreen({ id }: { id: string }) {
   const i18n = useT()
   const { t, locale } = i18n
+  const router = useRouter()
   const { getFriend, transactions, balances } = useDebts()
   const { openSheet } = useSheets()
+  const { showToast } = useToast()
+  const [, startDeleting] = useTransition()
   const friend = getFriend(id)
 
   const months = useMemo(() => {
@@ -61,6 +135,18 @@ export function FriendDetailScreen({ id }: { id: string }) {
 
   const balance = balances[friend.id] ?? 0
   const balanceTone = balance > 0 ? 'text-positive' : balance < 0 ? 'text-negative' : 'text-foreground'
+
+  function handleDelete(transactionId: string) {
+    startDeleting(async () => {
+      const result = await deleteSharedTransaction({ transactionId })
+      if (!result.ok) {
+        showToast(t('common.saveFailed'))
+        return
+      }
+      router.refresh()
+      showToast(t('debtEdit.deleted'))
+    })
+  }
 
   return (
     <>
@@ -130,24 +216,33 @@ export function FriendDetailScreen({ id }: { id: string }) {
                   {month.label}
                 </h3>
                 <ul className="flex flex-col gap-3">
-                  {month.entries.map(({ transaction: tx, delta, balanceAfter }, index) => (
-                    <TransactionItem
-                      key={tx.id}
-                      index={index}
-                      type={tx.type}
-                      description={describeTransaction(tx, friend.name, tx.direction === 'received', t)}
-                      delta={delta}
-                      dateLabel={formatShortDate(tx.date, locale)}
-                      note={tx.note}
-                      status={tx.status}
-                      balanceAfter={balanceAfter}
-                    />
-                  ))}
+                  {month.entries.map(({ transaction: tx, delta, balanceAfter }, index) => {
+                    const editable = tx.type === 'lent' || tx.type === 'borrowed'
+                    return (
+                      <TransactionItem
+                        key={tx.id}
+                        index={index}
+                        type={tx.type}
+                        description={describeTransaction(tx, friend.name, tx.direction === 'received', t)}
+                        delta={delta}
+                        dateLabel={formatShortDate(tx.date, locale)}
+                        note={tx.note}
+                        status={tx.status}
+                        balanceAfter={balanceAfter}
+                        onEdit={editable ? () => openSheet('edit-debt', { transactionId: tx.id }) : undefined}
+                        onDelete={() => handleDelete(tx.id)}
+                      />
+                    )
+                  })}
                 </ul>
               </Fragment>
             ))}
           </div>
         )}
+      </section>
+
+      <section aria-label={t('unfriend.action')} className="mt-10">
+        <UnfriendSection friendId={friend.id} name={friend.name} />
       </section>
     </>
   )

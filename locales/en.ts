@@ -142,6 +142,17 @@ export const en = {
   'friend.noTxBody': 'Add a debt to start the history with {name}.',
   'friend.balanceAfter': 'Balance after',
   'friend.nudge': 'Nudge',
+  'sheet.editDebt': 'Edit debt',
+  'unfriend.action': 'Unfriend',
+  'unfriend.title': 'Remove {name} as a friend?',
+  'unfriend.body': 'This permanently deletes all your shared debts, transactions, and notifications with this person. This cannot be undone.',
+  'unfriend.confirm': 'Remove friend',
+  'unfriend.done': '{name} was removed from your friends',
+  'debtEdit.edit': 'Edit',
+  'debtEdit.delete': 'Delete',
+  'debtEdit.deleteConfirm': 'Delete this entry?',
+  'debtEdit.updated': 'Entry updated',
+  'debtEdit.deleted': 'Entry deleted',
 
   // Nudge sheet
   'nudge.intro': 'A friendly message you can send to {name}. Copy it and paste it into your favourite chat app.',

@@ -190,6 +190,22 @@ export async function deleteSharedTransaction(
   return { ok: true }
 }
 
+const friendshipSchema = z.object({ friendId: z.uuid() })
+
+export async function removeFriendship(input: z.input<typeof friendshipSchema>): Promise<ActionResult> {
+  const parsed = friendshipSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase.rpc('remove_friendship', { p_friend_id: parsed.data.friendId })
+  if (error) return fail(mapTransactionError(error.message))
+
+  refresh()
+  return { ok: true }
+}
+
 const profileSchema = z.object({
   name: z
     .string()
