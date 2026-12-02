@@ -1,6 +1,6 @@
-import type { Transaction } from './types'
+import type { RepaymentDirection, Transaction } from './types'
 
-export type RepaymentDirection = 'received' | 'paid'
+export type { RepaymentDirection }
 
 export interface Totals {
   owedToYou: number
@@ -8,42 +8,40 @@ export interface Totals {
   net: number
 }
 
-export interface BalanceAnalysis {
-  /** friendId -> signed balance. Positive: they owe you. Negative: you owe them. */
-  balances: Record<string, number>
-  /** repayment transaction id -> who paid whom */
-  repayments: Record<string, RepaymentDirection>
-  totals: Totals
+/** Oldest first; entries on the same day keep the order they were created in. */
+export function compareChronological(a: Transaction, b: Transaction) {
+  const byDate = new Date(a.date).getTime() - new Date(b.date).getTime()
+  if (byDate !== 0) return byDate
+  return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0
 }
 
-/**
- * Walks every transaction oldest-first. A repayment always moves a friend's
- * balance toward zero, which also tells us who paid whom.
- */
-export function analyzeTransactions(transactions: Transaction[]): BalanceAnalysis {
-  const balances: Record<string, number> = {}
-  const repayments: Record<string, RepaymentDirection> = {}
+/** Effect of one transaction on the balance: positive means they owe you more. */
+export function transactionDelta(tx: Transaction) {
+  if (tx.type === 'lent') return tx.amount
+  if (tx.type === 'borrowed') return -tx.amount
+  return tx.direction === 'paid' ? tx.amount : -tx.amount
+}
 
-  const chronological = [...transactions].sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-  )
+export interface TimelineEntry {
+  transaction: Transaction
+  /** Effect on the balance: positive means they owe you more. */
+  delta: number
+  /** Signed balance with this friend right after the transaction. */
+  balanceAfter: number
+}
 
-  for (const tx of chronological) {
-    const current = balances[tx.friendId] ?? 0
-    if (tx.type === 'lent') {
-      balances[tx.friendId] = current + tx.amount
-    } else if (tx.type === 'borrowed') {
-      balances[tx.friendId] = current - tx.amount
-    } else if (current >= 0) {
-      repayments[tx.id] = 'received'
-      balances[tx.friendId] = current - tx.amount
-    } else {
-      repayments[tx.id] = 'paid'
-      balances[tx.friendId] = current + tx.amount
-    }
-  }
+/** One friend's history with the running balance after each entry, newest first. */
+export function friendTimeline(transactions: Transaction[], friendId: string): TimelineEntry[] {
+  const chronological = transactions.filter((tx) => tx.friendId === friendId).sort(compareChronological)
 
-  return { balances, repayments, totals: computeTotals(balances) }
+  let balance = 0
+  const entries: TimelineEntry[] = chronological.map((transaction) => {
+    const delta = transactionDelta(transaction)
+    balance += delta
+    return { transaction, delta, balanceAfter: balance }
+  })
+
+  return entries.reverse()
 }
 
 export function computeTotals(balances: Record<string, number>): Totals {
@@ -57,7 +55,5 @@ export function computeTotals(balances: Record<string, number>): Totals {
 }
 
 export function sortNewestFirst(transactions: Transaction[]): Transaction[] {
-  return [...transactions].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-  )
+  return [...transactions].sort((a, b) => compareChronological(b, a))
 }

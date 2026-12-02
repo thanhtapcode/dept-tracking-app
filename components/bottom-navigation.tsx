@@ -3,19 +3,15 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { motion } from 'motion/react'
-import { Activity, House, Plus, Settings, Users, type LucideIcon } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import { useSheets } from '@/lib/sheets'
 import { cn } from '@/lib/utils'
 import { GlassSurface } from './glass-surface'
+import { isNavActive, navItems, type NavItem } from './nav-items'
 
-const tabs: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: '/', label: 'Home', icon: House },
-  { href: '/friends', label: 'Friends', icon: Users },
-  { href: '/activity', label: 'Activity', icon: Activity },
-  { href: '/settings', label: 'Settings', icon: Settings },
-]
-
-function Tab({ href, label, icon: Icon, active }: (typeof tabs)[number] & { active: boolean }) {
+function Tab({ href, labelKey, icon: Icon, active }: NavItem & { active: boolean }) {
+  const { t } = useT()
   return (
     <Link
       href={href}
@@ -34,8 +30,13 @@ function Tab({ href, label, icon: Icon, active }: (typeof tabs)[number] & { acti
         className={cn('relative size-[22px]', active ? 'text-primary' : 'text-muted-foreground')}
         strokeWidth={active ? 2.4 : 2}
       />
-      <span className={cn('relative text-xs leading-none font-medium', active ? 'text-primary' : 'text-muted-foreground')}>
-        {label}
+      <span
+        className={cn(
+          'relative max-w-full truncate text-[11px] leading-none font-medium min-[360px]:px-0.5 min-[360px]:text-xs',
+          active ? 'text-primary' : 'text-muted-foreground',
+        )}
+      >
+        {t(labelKey)}
       </span>
     </Link>
   )
@@ -44,27 +45,26 @@ function Tab({ href, label, icon: Icon, active }: (typeof tabs)[number] & { acti
 export function BottomNavigation() {
   const pathname = usePathname()
   const { openSheet } = useSheets()
-
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
+  const { t } = useT()
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-4 pb-[calc(env(safe-area-inset-bottom)+var(--nav-offset))]">
-      <GlassSurface className="pointer-events-auto rounded-full p-2">
-        <nav aria-label="Main" className="flex items-center">
-          {tabs.slice(0, 2).map((tab) => (
-            <Tab key={tab.href} {...tab} active={isActive(tab.href)} />
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 min-[360px]:px-4 pb-[calc(env(safe-area-inset-bottom)+var(--nav-offset))] lg:hidden">
+      <GlassSurface className="pointer-events-auto rounded-full p-1.5 min-[360px]:p-2">
+        <nav aria-label={t('nav.main')} className="flex items-center">
+          {navItems.slice(0, 2).map((item) => (
+            <Tab key={item.href} {...item} active={isNavActive(pathname, item.href)} />
           ))}
           <button
             type="button"
-            aria-label="Add debt"
+            aria-label={t('nav.addDebt')}
             aria-haspopup="dialog"
             onClick={() => openSheet('add-debt')}
-            className="mx-1 flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
+            className="mx-0.5 flex size-14 min-[360px]:mx-1 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97]"
           >
             <Plus aria-hidden className="size-7" strokeWidth={2.4} />
           </button>
-          {tabs.slice(2).map((tab) => (
-            <Tab key={tab.href} {...tab} active={isActive(tab.href)} />
+          {navItems.slice(2).map((item) => (
+            <Tab key={item.href} {...item} active={isNavActive(pathname, item.href)} />
           ))}
         </nav>
       </GlassSurface>

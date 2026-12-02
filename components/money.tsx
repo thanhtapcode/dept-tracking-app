@@ -1,9 +1,31 @@
 'use client'
 
-import { useEffect } from 'react'
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
-import { formatMoney } from '@/lib/format'
+import { useEffect, useRef, useState } from 'react'
+import { animate, useReducedMotion } from 'motion/react'
+import { useT } from '@/lib/i18n'
+import { COUNT_DURATION, easeOut } from '@/lib/motion'
+import { usePreferences } from '@/lib/preferences'
 import { cn } from '@/lib/utils'
+
+/** Blurs its content when "Hide balances" is on, and tells screen readers it is hidden. */
+function Concealable({ className, children }: { className?: string; children: React.ReactNode }) {
+  const { hideBalances } = usePreferences()
+  const { t } = useT()
+  return (
+    <span className={cn('tabular-nums', className)}>
+      <span
+        aria-hidden={hideBalances || undefined}
+        className={cn(
+          'inline-block transition-[filter] duration-200',
+          hideBalances && 'blur-[7px] select-none',
+        )}
+      >
+        {children}
+      </span>
+      {hideBalances && <span className="sr-only">{t('common.amountHidden')}</span>}
+    </span>
+  )
+}
 
 export function Money({
   amount,
@@ -14,7 +36,8 @@ export function Money({
   signed?: boolean
   className?: string
 }) {
-  return <span className={cn('tabular-nums', className)}>{formatMoney(amount, { signed })}</span>
+  const { money } = useT()
+  return <Concealable className={className}>{money(amount, { signed })}</Concealable>
 }
 
 /** Counts from the previous value to the new one whenever `amount` changes. */
@@ -27,18 +50,31 @@ export function AnimatedMoney({
   signed?: boolean
   className?: string
 }) {
-  const value = useMotionValue(amount)
+  const { money } = useT()
   const reduceMotion = useReducedMotion()
-  const text = useTransform(value, (v) => formatMoney(Math.round(v), { signed }))
+  const [displayed, setDisplayed] = useState(amount)
+  const current = useRef(amount)
 
   useEffect(() => {
-    if (reduceMotion) {
-      value.set(amount)
+    if (reduceMotion || current.current === amount) {
+      current.current = amount
+      setDisplayed(amount)
       return
     }
-    const controls = animate(value, amount, { duration: 0.7, ease: [0.22, 1, 0.36, 1] })
+    const controls = animate(current.current, amount, {
+      duration: COUNT_DURATION,
+      ease: easeOut,
+      onUpdate: (latest) => {
+        current.current = latest
+        setDisplayed(Math.round(latest))
+      },
+      onComplete: () => {
+        current.current = amount
+        setDisplayed(amount)
+      },
+    })
     return () => controls.stop()
-  }, [amount, reduceMotion, value])
+  }, [amount, reduceMotion])
 
-  return <motion.span className={cn('tabular-nums', className)}>{text}</motion.span>
+  return <Concealable className={className}>{money(displayed, { signed })}</Concealable>
 }

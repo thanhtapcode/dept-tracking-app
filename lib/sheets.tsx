@@ -2,27 +2,56 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
-export type SheetKind = 'add-debt' | 'record-repayment' | 'add-friend'
+import type { TranslationKey } from '@/locales'
 
-export const sheetTitles: Record<SheetKind, string> = {
-  'add-debt': 'Add debt',
-  'record-repayment': 'Record repayment',
-  'add-friend': 'Add friend',
+export type SheetKind = 'add-debt' | 'record-repayment' | 'add-friend' | 'nudge'
+
+export const sheetTitleKeys: Record<SheetKind, TranslationKey> = {
+  'add-debt': 'sheet.addDebt',
+  'record-repayment': 'sheet.recordRepayment',
+  'add-friend': 'sheet.addFriend',
+  nudge: 'sheet.nudge',
+}
+
+interface SheetState {
+  open: boolean
+  kind: SheetKind | null
+  friendId: string | null
 }
 
 interface SheetStore {
+  /** The open sheet, or null when closed. */
   sheet: SheetKind | null
-  openSheet: (kind: SheetKind) => void
+  /** The last opened sheet; stays set while the closing animation plays. */
+  displayedSheet: SheetKind | null
+  /** Friend the sheet should be pre-filled with. */
+  prefillFriendId: string | null
+  openSheet: (kind: SheetKind, options?: { friendId?: string }) => void
   closeSheet: () => void
 }
 
 const SheetContext = createContext<SheetStore | null>(null)
 
 export function SheetProvider({ children }: { children: React.ReactNode }) {
-  const [sheet, setSheet] = useState<SheetKind | null>(null)
-  const openSheet = useCallback((kind: SheetKind) => setSheet(kind), [])
-  const closeSheet = useCallback(() => setSheet(null), [])
-  const value = useMemo(() => ({ sheet, openSheet, closeSheet }), [sheet, openSheet, closeSheet])
+  const [state, setState] = useState<SheetState>({ open: false, kind: null, friendId: null })
+
+  const openSheet = useCallback(
+    (kind: SheetKind, options?: { friendId?: string }) =>
+      setState({ open: true, kind, friendId: options?.friendId ?? null }),
+    [],
+  )
+  const closeSheet = useCallback(() => setState((prev) => ({ ...prev, open: false })), [])
+
+  const value = useMemo<SheetStore>(
+    () => ({
+      sheet: state.open ? state.kind : null,
+      displayedSheet: state.kind,
+      prefillFriendId: state.friendId,
+      openSheet,
+      closeSheet,
+    }),
+    [state, openSheet, closeSheet],
+  )
   return <SheetContext.Provider value={value}>{children}</SheetContext.Provider>
 }
 
