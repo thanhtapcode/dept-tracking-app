@@ -237,11 +237,41 @@ export async function respondToFriendRequest(input: z.input<typeof respondSchema
   const { supabase, user } = await getContext()
   if (!user) return fail('not_authenticated')
 
+  if (parsed.data.accept) {
+    const { error } = await supabase.rpc('accept_friend_request', { p_request_id: parsed.data.requestId })
+    if (error) return fail(error.message.includes('not_found') ? 'not_found' : 'failed')
+  } else {
+    const { data, error } = await supabase
+      .from('friend_requests')
+      .update({ status: 'declined', responded_at: new Date().toISOString() })
+      .eq('id', parsed.data.requestId)
+      .eq('to_user_id', user.id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle()
+
+    if (error) return fail('failed')
+    if (!data) return fail('not_found')
+  }
+
+  refresh()
+  return { ok: true }
+}
+
+const cancelSchema = z.object({ requestId: z.uuid() })
+
+export async function cancelFriendRequest(input: z.input<typeof cancelSchema>): Promise<ActionResult> {
+  const parsed = cancelSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
   const { data, error } = await supabase
     .from('friend_requests')
-    .update({ status: parsed.data.accept ? 'accepted' : 'declined', responded_at: new Date().toISOString() })
+    .delete()
     .eq('id', parsed.data.requestId)
-    .eq('to_user_id', user.id)
+    .eq('from_user_id', user.id)
     .eq('status', 'pending')
     .select('id')
     .maybeSingle()

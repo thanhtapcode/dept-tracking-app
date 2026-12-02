@@ -225,6 +225,7 @@ export const en = {
   'requests.outgoing': 'Waiting for a reply',
   'requests.accept': 'Accept',
   'requests.decline': 'Decline',
+  'requests.cancel': 'Cancel request',
   'requests.accepted': 'You are now connected with {name}',
   'requests.declined': 'Request declined',
   'requests.loadFailed': 'Could not load friend requests.',

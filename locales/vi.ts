@@ -227,6 +227,7 @@ export const vi: Dictionary = {
   'requests.outgoing': 'Đang chờ phản hồi',
   'requests.accept': 'Chấp nhận',
   'requests.decline': 'Từ chối',
+  'requests.cancel': 'Hủy lời mời',
   'requests.accepted': 'Bạn đã kết nối với {name}',
   'requests.declined': 'Đã từ chối lời mời',
   'requests.loadFailed': 'Không thể tải lời mời kết bạn.',

@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 import useSWR from 'swr'
-import { respondToFriendRequest, type FriendRequestSummary } from '@/app/actions'
+import { cancelFriendRequest, respondToFriendRequest, type FriendRequestSummary } from '@/app/actions'
 import { FRIEND_REQUESTS_KEY, fetchFriendRequests } from '@/lib/friend-requests'
 import { useT } from '@/lib/i18n'
 import { useToast } from '@/lib/toast'
@@ -24,6 +24,17 @@ export function FriendRequests() {
       return
     }
     showToast(accept ? t('requests.accepted', { name: request.displayName }) : t('requests.declined'))
+    await mutate()
+  }
+
+  async function cancel(request: FriendRequestSummary) {
+    setBusyId(request.id)
+    const result = await cancelFriendRequest({ requestId: request.id })
+    setBusyId(null)
+    if (!result.ok) {
+      showToast(t('common.saveFailed'))
+      return
+    }
     await mutate()
   }
 
@@ -62,9 +73,14 @@ export function FriendRequests() {
           </li>
         ))}
         {outgoing.map((request) => (
-          <li key={request.id} className="flex min-w-0 flex-col gap-0.5 p-4">
-            <span className="truncate font-medium">{request.displayName}</span>
-            <span className="text-[14px] text-muted-foreground">{t('requests.outgoing')}</span>
+          <li key={request.id} className="flex min-w-0 flex-col gap-3 p-4">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate font-medium">{request.displayName}</span>
+              <span className="text-[14px] text-muted-foreground">{t('requests.outgoing')}</span>
+            </div>
+            <Button variant="secondary" disabled={busyId === request.id} onClick={() => cancel(request)}>
+              {t('requests.cancel')}
+            </Button>
           </li>
         ))}
       </ul>
