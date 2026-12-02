@@ -12,7 +12,8 @@ interface NotificationRowProps {
 
 export function NotificationRow({ item, message, timeLabel, unreadLabel, onOpen }: NotificationRowProps) {
   const unread = item.read_at === null
-  const href = item.type.startsWith('FRIEND_') ? '/friends' : '/activity'
+  const friendId = typeof item.params.friendId === 'string' ? item.params.friendId : null
+  const href = friendId ? `/friends/${friendId}` : item.type.startsWith('FRIEND_') ? '/friends' : '/activity'
 
   return (
     <li>
