@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { motion } from 'motion/react'
-import { Bell, HandCoins, Plus, UserPlus } from 'lucide-react'
+import { HandCoins, Plus, UserPlus } from 'lucide-react'
 import { sortNewestFirst } from '@/lib/balances'
 import { describeTransaction, lastTransactionLabel } from '@/lib/describe'
 import { formatRelativeDate, getGreeting } from '@/lib/format'
@@ -16,9 +16,8 @@ import type { Friend } from '@/lib/types'
 import { ActivityItem } from '@/components/activity-item'
 import { BalanceSummary } from '@/components/balance-summary'
 import { Button } from '@/components/ui/button'
-import { FriendAvatar } from '@/components/friend-avatar'
 import { FriendListItem } from '@/components/friend-list-item'
-import { IconButton } from '@/components/icon-button'
+import { HeaderActions } from '@/components/header-actions'
 
 const listCard = 'divide-y divide-border overflow-hidden rounded-[20px] border border-border bg-card'
 
@@ -75,18 +74,7 @@ export function HomeScreen() {
         <h1 className="min-w-0 pt-0.5 text-[30px] leading-tight font-semibold text-balance" suppressHydrationWarning>
           {t('home.greeting', { greeting: getGreeting(now, t), name: profileName })}
         </h1>
-        <div className="flex shrink-0 items-center gap-2">
-          <IconButton label={t('home.notifications')}>
-            <Bell aria-hidden />
-          </IconButton>
-          <Link
-            href="/settings"
-            aria-label={t('home.profile')}
-            className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <FriendAvatar name={profileName} />
-          </Link>
-        </div>
+        <HeaderActions />
       </header>
 
       <motion.div
