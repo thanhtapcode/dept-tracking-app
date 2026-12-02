@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { translate, type Language, type TFn } from '@/locales'
 
 type Mode = 'signIn' | 'signUp'
 
@@ -12,21 +13,22 @@ const inputClass =
 const MIN_PASSWORD_LENGTH = 8
 
 // Sign-in hides whether an email exists; other failures the user can act on are shown.
-function signInErrorMessage(error: { code?: string; status?: number }): string {
-  if (error.code === 'email_not_confirmed') return 'Confirm your email first. Check your inbox for the link.'
-  if (error.code === 'over_request_rate_limit' || error.status === 429) return 'Too many attempts. Wait a moment and try again.'
-  if (error.code === 'invalid_credentials') return 'Invalid email or password.'
-  return 'Something went wrong. Please try again.'
+function signInErrorMessage(error: { code?: string; status?: number }, t: TFn): string {
+  if (error.code === 'email_not_confirmed') return t('auth.confirmEmailFirst')
+  if (error.code === 'over_request_rate_limit' || error.status === 429) return t('auth.rateLimited')
+  if (error.code === 'invalid_credentials') return t('auth.invalidCredentials')
+  return t('common.saveFailed')
 }
 
-function signUpErrorMessage(error: { code?: string; status?: number }): string {
-  if (error.code === 'over_email_send_rate_limit' || error.status === 429) return 'Too many attempts. Wait a moment and try again.'
-  if (error.code === 'weak_password') return `Choose a stronger password with at least ${MIN_PASSWORD_LENGTH} characters.`
-  return 'We could not create your account. Please try again.'
+function signUpErrorMessage(error: { code?: string; status?: number }, t: TFn): string {
+  if (error.code === 'over_email_send_rate_limit' || error.status === 429) return t('auth.rateLimited')
+  if (error.code === 'weak_password') return t('auth.weakPassword', { min: MIN_PASSWORD_LENGTH })
+  return t('auth.signUpFailed')
 }
 
-export function LoginForm() {
+export function LoginForm({ language }: { language: Language }) {
   const router = useRouter()
+  const t: TFn = (key, vars) => translate(language, key, vars)
   const [mode, setMode] = useState<Mode>('signIn')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -62,7 +64,7 @@ export function LoginForm() {
       setIsPending(false)
       if (error) {
         console.error('Sign-up failed:', error)
-        setError(signUpErrorMessage(error))
+        setError(signUpErrorMessage(error, t))
         return
       }
       if (data.session) {
@@ -70,7 +72,7 @@ export function LoginForm() {
         router.refresh()
         return
       }
-      setNotice('Check your inbox to confirm your email, then sign in.')
+      setNotice(t('auth.checkInbox'))
       return
     }
 
@@ -78,7 +80,7 @@ export function LoginForm() {
     setIsPending(false)
     if (error) {
       console.error('Sign-in failed:', error)
-      setError(signInErrorMessage(error))
+      setError(signInErrorMessage(error, t))
       return
     }
     router.replace('/')
@@ -88,9 +90,11 @@ export function LoginForm() {
   return (
     <section className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-sm">
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold text-foreground">{isSignUp ? 'Create your account' : 'Welcome back'}</h1>
+        <h1 className="text-2xl font-semibold text-foreground">
+          {isSignUp ? t('auth.signUpTitle') : t('auth.welcomeTitle')}
+        </h1>
         <p className="mt-1 text-[15px] text-muted-foreground">
-          {isSignUp ? 'Start keeping track of what you owe each other.' : 'Sign in to see who owes what.'}
+          {isSignUp ? t('auth.signUpSubtitle') : t('auth.welcomeSubtitle')}
         </p>
       </header>
 
@@ -98,7 +102,7 @@ export function LoginForm() {
         {isSignUp && (
           <div className="flex flex-col gap-2">
             <label htmlFor="name" className="text-[15px] font-medium">
-              Your name
+              {t('auth.nameLabel')}
             </label>
             <input
               id="name"
@@ -115,7 +119,7 @@ export function LoginForm() {
 
         <div className="flex flex-col gap-2">
           <label htmlFor="email" className="text-[15px] font-medium">
-            Email
+            {t('auth.emailLabel')}
           </label>
           <input
             id="email"
@@ -131,7 +135,7 @@ export function LoginForm() {
 
         <div className="flex flex-col gap-2">
           <label htmlFor="password" className="text-[15px] font-medium">
-            Password
+            {t('auth.passwordLabel')}
           </label>
           <input
             id="password"
@@ -162,7 +166,7 @@ export function LoginForm() {
           disabled={isPending}
           className="h-12 rounded-2xl bg-primary text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
-          {isPending ? 'Please wait…' : isSignUp ? 'Create account' : 'Sign in'}
+          {isPending ? t('auth.pleaseWait') : isSignUp ? t('auth.signUp') : t('auth.signIn')}
         </button>
       </form>
 
@@ -171,7 +175,7 @@ export function LoginForm() {
         onClick={switchMode}
         className="mt-5 w-full text-center text-[15px] text-muted-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Create one"}
+        {isSignUp ? t('auth.haveAccount') : t('auth.noAccount')}
       </button>
     </section>
   )

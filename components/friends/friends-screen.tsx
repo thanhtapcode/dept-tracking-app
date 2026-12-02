@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/empty-state'
 import { FilterChips } from '@/components/filter-chips'
 import { FriendListItem } from '@/components/friend-list-item'
+import { FriendRequests } from '@/components/friends/friend-requests'
 import { SearchInput } from '@/components/search-input'
 
 type Filter = 'all' | 'owed' | 'owe' | 'settled'
@@ -68,6 +69,8 @@ export function FriendsScreen() {
           {t('action.addFriend')}
         </Button>
       </header>
+
+      <FriendRequests />
 
       <motion.div
         initial={{ opacity: 0, y: 8 }}
