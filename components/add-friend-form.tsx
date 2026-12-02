@@ -9,6 +9,7 @@ import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { AddFriendSearch } from './add-friend-search'
 import { Button } from './ui/button'
 
 export function AddFriendForm() {
@@ -59,37 +60,42 @@ export function AddFriendForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <label htmlFor={inputId} className="text-[15px] font-medium">
-          {t('common.name')}
-        </label>
-        <input
-          ref={inputRef}
-          id={inputId}
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value)
-            if (error) setError(null)
-          }}
-          placeholder={t('addFriend.placeholder')}
-          autoComplete="off"
-          aria-invalid={error !== null}
-          aria-describedby={error ? errorId : undefined}
-          className={cn(
-            'h-12 w-full rounded-2xl border bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring',
-            error ? 'border-negative' : 'border-border',
+    <div className="flex flex-col gap-8">
+      <AddFriendSearch />
+
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 border-t border-border pt-6">
+        <h3 className="text-[15px] font-medium">{t('addFriend.orByName')}</h3>
+        <div className="flex flex-col gap-2">
+          <label htmlFor={inputId} className="text-[15px] font-medium">
+            {t('common.name')}
+          </label>
+          <input
+            ref={inputRef}
+            id={inputId}
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value)
+              if (error) setError(null)
+            }}
+            placeholder={t('addFriend.placeholder')}
+            autoComplete="off"
+            aria-invalid={error !== null}
+            aria-describedby={error ? errorId : undefined}
+            className={cn(
+              'h-12 w-full rounded-2xl border bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring',
+              error ? 'border-negative' : 'border-border',
+            )}
+          />
+          {error && (
+            <p id={errorId} role="alert" className="text-[14px] text-negative">
+              {error}
+            </p>
           )}
-        />
-        {error && (
-          <p id={errorId} role="alert" className="text-[14px] text-negative">
-            {error}
-          </p>
-        )}
-      </div>
-      <Button type="submit" size="lg" className="w-full" disabled={isSaving}>
-        {t('action.addFriend')}
-      </Button>
-    </form>
+        </div>
+        <Button type="submit" size="lg" className="w-full" disabled={isSaving}>
+          {t('action.addFriend')}
+        </Button>
+      </form>
+    </div>
   )
 }

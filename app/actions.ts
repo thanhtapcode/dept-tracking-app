@@ -14,6 +14,7 @@ export type ActionError =
   | 'not_found'
   | 'nothing_owed'
   | 'exceeds_balance'
+  | 'already_requested'
   | 'failed'
 
 export type ActionResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: ActionError }
@@ -180,6 +181,125 @@ export async function signOut(): Promise<ActionResult> {
   const { error } = await supabase.auth.signOut()
   if (error) return fail('failed')
   return { ok: true }
+}
+
+const contactSchema = z.object({ contact: z.string().trim().min(3).max(254) })
+
+export async function searchUserByContact(
+  input: z.input<typeof contactSchema>,
+): Promise<ActionResult<{ matches: { userId: string; displayName: string }[] }>> {
+  const parsed = contactSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { data, error } = await supabase.rpc('find_user_by_contact', { contact: parsed.data.contact })
+  if (error) return fail('failed')
+
+  const matches = (data ?? []).map((row: { user_id: string; display_name: string | null }) => ({
+    userId: row.user_id,
+    displayName: row.display_name ?? '',
+  }))
+  return { ok: true, matches }
+}
+
+const requestTargetSchema = z.object({ userId: z.uuid() })
+
+export async function sendFriendRequest(input: z.input<typeof requestTargetSchema>): Promise<ActionResult> {
+  const parsed = requestTargetSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase
+    .from('friend_requests')
+    .insert({ from_user_id: user.id, to_user_id: parsed.data.userId })
+
+  // 23505: a pending request already exists between these two people, in either direction.
+  if (error) {
+    if (error.code === '23505') return fail('already_requested')
+    if (error.code === '23514') return fail('validation')
+    return fail('failed')
+  }
+
+  refresh()
+  return { ok: true }
+}
+
+const respondSchema = z.object({ requestId: z.uuid(), accept: z.boolean() })
+
+export async function respondToFriendRequest(input: z.input<typeof respondSchema>): Promise<ActionResult> {
+  const parsed = respondSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { data, error } = await supabase
+    .from('friend_requests')
+    .update({ status: parsed.data.accept ? 'accepted' : 'declined', responded_at: new Date().toISOString() })
+    .eq('id', parsed.data.requestId)
+    .eq('to_user_id', user.id)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle()
+
+  if (error) return fail('failed')
+  if (!data) return fail('not_found')
+
+  refresh()
+  return { ok: true }
+}
+
+export type FriendRequestSummary = {
+  id: string
+  userId: string
+  displayName: string
+  createdAt: string
+}
+
+export type FriendRequestList = {
+  incoming: FriendRequestSummary[]
+  outgoing: FriendRequestSummary[]
+}
+
+/** Pending requests in both directions. Names come from profiles, so only the other person's name is shown. */
+export async function listFriendRequests(): Promise<ActionResult<{ requests: FriendRequestList }>> {
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { data: rows, error } = await supabase
+    .from('friend_requests')
+    .select('id, from_user_id, to_user_id, created_at')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+  if (error) return fail('failed')
+
+  const otherIds = [
+    ...new Set((rows ?? []).map((row: { from_user_id: string; to_user_id: string }) => (row.from_user_id === user.id ? row.to_user_id : row.from_user_id))),
+  ]
+  const { data: profiles, error: profilesError } = otherIds.length
+    ? await supabase.from('profiles').select('id, name').in('id', otherIds)
+    : { data: [], error: null }
+  if (profilesError) return fail('failed')
+
+  const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.name ?? '']))
+  const requests: FriendRequestList = { incoming: [], outgoing: [] }
+
+  for (const row of rows ?? []) {
+    const incoming = row.to_user_id === user.id
+    const userId = incoming ? row.from_user_id : row.to_user_id
+    requests[incoming ? 'incoming' : 'outgoing'].push({
+      id: row.id,
+      userId,
+      displayName: names.get(userId) ?? '',
+      createdAt: row.created_at,
+    })
+  }
+
+  return { ok: true, requests }
 }
 
 /** Fills an empty account with the demo friends. Does nothing if the user already has friends. */
