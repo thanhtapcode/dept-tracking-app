@@ -36,7 +36,6 @@ function confirmationSentence(
 /** Turns the transaction log into a feed: debts, repayments, confirmations and settlements. */
 export function buildActivity(
   transactions: Transaction[],
-  repayments: Record<string, RepaymentDirection>,
   friends: Friend[],
   t: TFn,
 ): ActivityEvent[] {
@@ -47,7 +46,7 @@ export function buildActivity(
     const friend = byId.get(tx.friendId)
     if (!friend) continue
 
-    const direction = repayments[tx.id]
+    const direction = tx.direction
     const tone: ActivityTone =
       tx.type === 'lent' ? 'positive' : tx.type === 'borrowed' ? 'negative' : direction === 'received' ? 'positive' : 'negative'
 

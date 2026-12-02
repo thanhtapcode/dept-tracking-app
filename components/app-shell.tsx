@@ -6,6 +6,7 @@ import { PreferencesProvider } from '@/lib/preferences'
 import { DebtProvider } from '@/lib/store'
 import { SheetProvider, sheetTitleKeys, useSheets } from '@/lib/sheets'
 import { ThemeProvider } from '@/lib/theme'
+import type { AppData } from '@/lib/types'
 import { ToastProvider } from '@/lib/toast'
 import { AddDebtForm } from './add-debt-form'
 import { AddFriendForm } from './add-friend-form'
@@ -51,12 +52,12 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, data }: { children: React.ReactNode; data: AppData }) {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
-        <PreferencesProvider>
-          <DebtProvider>
+        <PreferencesProvider profile={data.profile}>
+          <DebtProvider friends={data.friends} transactions={data.transactions}>
             <SheetProvider>
               <ToastProvider>
                 <Shell>{children}</Shell>

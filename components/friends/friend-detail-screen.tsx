@@ -31,7 +31,7 @@ function BackLink() {
 export function FriendDetailScreen({ id }: { id: string }) {
   const i18n = useT()
   const { t, locale } = i18n
-  const { getFriend, transactions, balances, repayments } = useDebts()
+  const { getFriend, transactions, balances } = useDebts()
   const { openSheet } = useSheets()
   const friend = getFriend(id)
 
@@ -135,7 +135,7 @@ export function FriendDetailScreen({ id }: { id: string }) {
                       key={tx.id}
                       index={index}
                       type={tx.type}
-                      description={describeTransaction(tx, friend.name, repayments[tx.id] === 'received', t)}
+                      description={describeTransaction(tx, friend.name, tx.direction === 'received', t)}
                       delta={delta}
                       dateLabel={formatShortDate(tx.date, locale)}
                       note={tx.note}

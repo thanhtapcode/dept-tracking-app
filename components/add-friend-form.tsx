@@ -1,19 +1,23 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { givenNameOf, normalizeText } from '@/lib/format'
+import { addFriend } from '@/app/actions'
+import { normalizeText } from '@/lib/format'
 import { useT } from '@/lib/i18n'
 import { useSheets } from '@/lib/sheets'
 import { useDebts } from '@/lib/store'
+import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { Button } from './ui/button'
 
 export function AddFriendForm() {
   const { t } = useT()
   const router = useRouter()
-  const { friends, addFriend } = useDebts()
+  const { friends } = useDebts()
   const { closeSheet } = useSheets()
+  const { showToast } = useToast()
+  const [isSaving, startSaving] = useTransition()
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -28,6 +32,7 @@ export function AddFriendForm() {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
+    if (isSaving) return
     const fullName = value.trim().replace(/\s+/g, ' ')
 
     if (!fullName) {
@@ -41,9 +46,16 @@ export function AddFriendForm() {
       return
     }
 
-    const created = addFriend({ fullName, name: givenNameOf(fullName) })
-    closeSheet()
-    router.push(`/friends/${created.id}`)
+    startSaving(async () => {
+      const result = await addFriend({ name: fullName })
+      if (!result.ok) {
+        showToast(t('common.saveFailed'))
+        return
+      }
+      router.refresh()
+      closeSheet()
+      router.push(`/friends/${result.id}`)
+    })
   }
 
   return (
@@ -75,7 +87,7 @@ export function AddFriendForm() {
           </p>
         )}
       </div>
-      <Button type="submit" size="lg" className="w-full">
+      <Button type="submit" size="lg" className="w-full" disabled={isSaving}>
         {t('action.addFriend')}
       </Button>
     </form>

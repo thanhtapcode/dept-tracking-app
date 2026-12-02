@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { dateInputToIso, toInputDate } from '@/lib/dates'
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { addDebt } from '@/app/actions'
+import { toInputDate } from '@/lib/dates'
 import { useT } from '@/lib/i18n'
 import { friendsByRecency } from '@/lib/recent'
 import { useSheets } from '@/lib/sheets'
@@ -19,7 +21,10 @@ type Direction = 'lent' | 'borrowed'
 
 export function AddDebtForm() {
   const { t, money } = useT()
-  const { friends, transactions, addTransaction } = useDebts()
+  const { friends, transactions } = useDebts()
+  const router = useRouter()
+  const [isSaving, startSaving] = useTransition()
+  const [idempotencyKey] = useState(() => crypto.randomUUID())
   const { closeSheet, prefillFriendId } = useSheets()
   const { showToast } = useToast()
 
@@ -61,18 +66,26 @@ export function AddDebtForm() {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    if (!friend || amount <= 0) return
+    if (!friend || amount <= 0 || isSaving) return
 
-    addTransaction({
-      friendId: friend.id,
-      type: direction,
-      amount,
-      date: dateInputToIso(date),
-      note: description.trim() || undefined,
-      status: 'pending',
+    const savedName = friend.name
+    startSaving(async () => {
+      const result = await addDebt({
+        friendId: friend.id,
+        type: direction,
+        amount,
+        note: description.trim() || undefined,
+        occurredOn: date,
+        idempotencyKey,
+      })
+      if (!result.ok) {
+        showToast(t('common.saveFailed'))
+        return
+      }
+      router.refresh()
+      closeSheet()
+      showToast(t('debt.added', { amount: money(amount), name: savedName }))
     })
-    closeSheet()
-    showToast(t('debt.added', { amount: money(amount), name: friend.name }))
   }
 
   return (
@@ -138,7 +151,7 @@ export function AddDebtForm() {
       <DateField value={date} onChange={setDate} />
 
       <SheetFooter>
-        <Button type="submit" size="lg" className="w-full" disabled={!canSave}>
+        <Button type="submit" size="lg" className="w-full" disabled={!canSave || isSaving}>
           {t('common.save')}
         </Button>
       </SheetFooter>

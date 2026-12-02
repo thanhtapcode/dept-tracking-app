@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { dateInputToIso, toInputDate } from '@/lib/dates'
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { recordRepayment } from '@/app/actions'
+import { toInputDate } from '@/lib/dates'
 import { balanceSentence } from '@/lib/describe'
 import { useT } from '@/lib/i18n'
 import { friendsByRecency, lastActivityByFriend } from '@/lib/recent'
@@ -17,7 +19,10 @@ import { Button } from './ui/button'
 export function RecordRepaymentForm() {
   const i18n = useT()
   const { t, money } = i18n
-  const { friends, transactions, balances, addTransaction } = useDebts()
+  const { friends, transactions, balances } = useDebts()
+  const router = useRouter()
+  const [isSaving, startSaving] = useTransition()
+  const [idempotencyKey] = useState(() => crypto.randomUUID())
   const { closeSheet, prefillFriendId } = useSheets()
   const { showToast } = useToast()
 
@@ -80,26 +85,30 @@ export function RecordRepaymentForm() {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    if (!friend || !canSave) return
+    if (!friend || !canSave || isSaving) return
 
-    let timestamp = new Date(dateInputToIso(effectiveDate)).getTime()
-    if (timestamp <= lastActivity) timestamp = lastActivity + 1000
-
-    addTransaction({
-      friendId: friend.id,
-      type: 'repayment',
-      amount,
-      date: new Date(timestamp).toISOString(),
-      note: note.trim() || undefined,
-      status: 'pending',
+    const savedName = friend.name
+    const settles = amount === outstanding
+    const savedAmount = amount
+    startSaving(async () => {
+      const result = await recordRepayment({
+        friendId: friend.id,
+        amount: savedAmount,
+        note: note.trim() || undefined,
+        occurredOn: effectiveDate,
+        idempotencyKey,
+      })
+      if (!result.ok) {
+        showToast(t('common.saveFailed'))
+        return
+      }
+      const text = received
+        ? t('repay.recordedFrom', { amount: money(savedAmount), name: savedName })
+        : t('repay.recordedTo', { amount: money(savedAmount), name: savedName })
+      router.refresh()
+      closeSheet()
+      showToast(settles ? t('repay.allSettled', { text }) : text)
     })
-
-    const settled = amount === outstanding
-    const text = received
-      ? t('repay.recordedFrom', { amount: money(amount), name: friend.name })
-      : t('repay.recordedTo', { amount: money(amount), name: friend.name })
-    closeSheet()
-    showToast(settled ? t('repay.allSettled', { text }) : text)
   }
 
   return (
@@ -171,7 +180,7 @@ export function RecordRepaymentForm() {
       </div>
 
       <SheetFooter>
-        <Button type="submit" size="lg" className="w-full" disabled={!canSave}>
+        <Button type="submit" size="lg" className="w-full" disabled={!canSave || isSaving}>
           {t('repay.save')}
         </Button>
       </SheetFooter>

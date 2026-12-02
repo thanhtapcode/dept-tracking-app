@@ -38,7 +38,7 @@ export function ActivityScreen() {
   const now = useNow()
   const i18n = useT()
   const { t, locale } = i18n
-  const { friends, transactions, repayments } = useDebts()
+  const { friends, transactions } = useDebts()
   const [filter, setFilter] = useState<Filter>('all')
 
   const filterOptions = filterValues.map((value) => ({
@@ -46,7 +46,7 @@ export function ActivityScreen() {
     label: t(value === 'all' ? 'filter.all' : `filter.${value}`),
   }))
 
-  const events = useMemo(() => buildActivity(transactions, repayments, friends, t), [transactions, repayments, friends, t])
+  const events = useMemo(() => buildActivity(transactions, friends, t), [transactions, friends, t])
   const visible = useMemo(() => events.filter((event) => matches(event, filter)), [events, filter])
   const groups = useMemo(() => groupByDay(visible, now, i18n), [visible, now, i18n])
 

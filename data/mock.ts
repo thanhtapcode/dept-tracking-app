@@ -1,5 +1,8 @@
 import type { Friend, Transaction } from '@/lib/types'
 
+/** Seed rows are inserted by the database, so they carry no createdAt. */
+type SampleTransaction = Omit<Transaction, 'createdAt'>
+
 export const currentUser = { name: 'Thanh', fullName: 'Thanh' }
 
 export const friends: Friend[] = [
@@ -24,7 +27,7 @@ function ago(days: number, hours = 0) {
  *   An   -250,000  Huy  -600,000
  *   Ngọc 0 (settled)
  */
-export const transactions: Transaction[] = [
+export const transactions: SampleTransaction[] = [
   // Recent activity
   { id: 't01', friendId: 'minh', type: 'lent', amount: 500_000, date: ago(0, 3), note: 'Lunch', status: 'pending' },
   { id: 't02', friendId: 'linh', type: 'repayment', amount: 200_000, date: ago(1, 2), status: 'confirmed', confirmedAt: ago(0, 20) },

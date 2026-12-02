@@ -53,7 +53,7 @@ export function HomeScreen() {
   const now = useNow()
   const i18n = useT()
   const { t, locale } = i18n
-  const { friends, transactions, balances, totals, repayments, getFriend } = useDebts()
+  const { friends, transactions, balances, totals, getFriend } = useDebts()
   const { openSheet } = useSheets()
   const { profileName } = usePreferences()
 
@@ -152,7 +152,7 @@ export function HomeScreen() {
                 key={tx.id}
                 index={index}
                 friendFullName={friend.fullName}
-                sentence={describeTransaction(tx, friend.name, repayments[tx.id] === 'received', t)}
+                sentence={describeTransaction(tx, friend.name, tx.direction === 'received', t)}
                 amount={tx.amount}
                 timeLabel={formatRelativeDate(tx.date, now, locale)}
                 status={tx.status}

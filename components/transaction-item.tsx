@@ -30,7 +30,7 @@ export function TransactionItem({
   delta: number
   dateLabel: string
   note?: string
-  status: TransactionStatus
+  status?: TransactionStatus
   /** Signed balance right after this transaction */
   balanceAfter: number
   index?: number
@@ -59,7 +59,7 @@ export function TransactionItem({
             {dateLabel}
             {note ? ` · ${note}` : ''}
           </p>
-          <Badge status={status} className="shrink-0" />
+          {status && <Badge status={status} className="shrink-0" />}
         </div>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-2.5 text-[13px]">
           <span className="text-muted-foreground">{t('friend.balanceAfter')}</span>

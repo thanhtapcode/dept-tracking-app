@@ -1,42 +1,50 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import { friends as mockFriends, transactions as mockTransactions } from '@/data/mock'
-import { analyzeTransactions, type BalanceAnalysis } from './balances'
-import type { Friend, Transaction } from './types'
+import { createContext, useContext, useMemo } from 'react'
+import { computeTotals, transactionDelta, type Totals } from './balances'
+import { toFriend, toTransaction } from './mappers'
+import type { Friend, FriendRow, Transaction, TransactionRow } from './types'
 
-interface DebtStore extends BalanceAnalysis {
+interface DebtStore {
   friends: Friend[]
   transactions: Transaction[]
+  repayments: Transaction[]
+  /** friendId -> signed balance: positive means they owe you */
+  balances: Record<string, number>
+  totals: Totals
   getFriend: (id: string) => Friend | undefined
-  addTransaction: (transaction: Omit<Transaction, 'id'>) => void
-  addFriend: (friend: Omit<Friend, 'id'>) => Friend
 }
 
 const DebtContext = createContext<DebtStore | null>(null)
 
-export function DebtProvider({ children }: { children: React.ReactNode }) {
-  const [friends, setFriends] = useState<Friend[]>(mockFriends)
-  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions)
+/** Read-only view of the signed-in user's data. Writes go through server actions followed by router.refresh(). */
+export function DebtProvider({
+  friends: friendRows,
+  transactions: transactionRows,
+  children,
+}: {
+  friends: FriendRow[]
+  transactions: TransactionRow[]
+  children: React.ReactNode
+}) {
+  const friends = useMemo(() => friendRows.map(toFriend), [friendRows])
+  const transactions = useMemo(() => transactionRows.map(toTransaction), [transactionRows])
 
-  const analysis = useMemo(() => analyzeTransactions(transactions), [transactions])
+  const value = useMemo<DebtStore>(() => {
+    const balances: Record<string, number> = {}
+    for (const tx of transactions) {
+      balances[tx.friendId] = (balances[tx.friendId] ?? 0) + transactionDelta(tx)
+    }
 
-  const getFriend = useCallback((id: string) => friends.find((f) => f.id === id), [friends])
-
-  const addTransaction = useCallback((transaction: Omit<Transaction, 'id'>) => {
-    setTransactions((prev) => [...prev, { ...transaction, id: `t${Date.now()}-${prev.length}` }])
-  }, [])
-
-  const addFriend = useCallback((friend: Omit<Friend, 'id'>) => {
-    const created = { ...friend, id: `f${Date.now()}` }
-    setFriends((prev) => [...prev, created])
-    return created
-  }, [])
-
-  const value = useMemo<DebtStore>(
-    () => ({ friends, transactions, ...analysis, getFriend, addTransaction, addFriend }),
-    [friends, transactions, analysis, getFriend, addTransaction, addFriend],
-  )
+    return {
+      friends,
+      transactions,
+      repayments: transactions.filter((tx) => tx.type === 'repayment'),
+      balances,
+      totals: computeTotals(balances),
+      getFriend: (id) => friends.find((friend) => friend.id === id),
+    }
+  }, [friends, transactions])
 
   return <DebtContext.Provider value={value}>{children}</DebtContext.Provider>
 }

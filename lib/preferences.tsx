@@ -1,8 +1,10 @@
 'use client'
 
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { currentUser } from '@/data/mock'
+import { useRouter } from 'next/navigation'
+import { createContext, useContext, useEffect, useMemo, useState, useTransition } from 'react'
+import { updateProfile } from '@/app/actions'
 import type { Language } from '@/locales'
+import type { ProfileRow } from './types'
 
 export type { Language }
 export type NotificationKey = 'reminders' | 'repayments' | 'confirmations'
@@ -20,33 +22,38 @@ interface Preferences {
 
 const PreferencesContext = createContext<Preferences | null>(null)
 
-export function PreferencesProvider({ children }: { children: React.ReactNode }) {
-  const [profileName, setProfileName] = useState(currentUser.name)
-  const [language, setLanguage] = useState<Language>('en')
-  const [hideBalances, setHideBalances] = useState(false)
+export function PreferencesProvider({ profile, children }: { profile: ProfileRow; children: React.ReactNode }) {
+  const router = useRouter()
+  const [, startSaving] = useTransition()
   const [notifications, setNotifications] = useState<Record<NotificationKey, boolean>>({
     reminders: true,
     repayments: true,
     confirmations: true,
   })
+  const language = profile.locale
 
   useEffect(() => {
     document.documentElement.lang = language
   }, [language])
 
-  const value = useMemo<Preferences>(
-    () => ({
-      profileName,
-      setProfileName,
+  const value = useMemo<Preferences>(() => {
+    const save = (changes: Parameters<typeof updateProfile>[0]) =>
+      startSaving(async () => {
+        await updateProfile(changes)
+        router.refresh()
+      })
+
+    return {
+      profileName: profile.name,
+      setProfileName: (name) => save({ name }),
       language,
-      setLanguage,
-      hideBalances,
-      setHideBalances,
+      setLanguage: (next) => save({ locale: next }),
+      hideBalances: profile.hide_balances,
+      setHideBalances: (hidden) => save({ hideBalances: hidden }),
       notifications,
       setNotification: (key, enabled) => setNotifications((prev) => ({ ...prev, [key]: enabled })),
-    }),
-    [profileName, language, hideBalances, notifications],
-  )
+    }
+  }, [profile, language, notifications, router])
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>
 }

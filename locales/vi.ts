@@ -22,6 +22,7 @@ export const vi: Dictionary = {
   'common.date': 'Ngày',
   'common.name': 'Tên',
   'common.amountHidden': 'Số tiền đã ẩn',
+  'common.saveFailed': 'Có lỗi xảy ra. Vui lòng thử lại.',
 
   // Status, direction and type words
   'status.pending': 'Đang chờ',

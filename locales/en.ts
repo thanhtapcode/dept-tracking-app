@@ -20,6 +20,7 @@ export const en = {
   'common.date': 'Date',
   'common.name': 'Name',
   'common.amountHidden': 'Amount hidden',
+  'common.saveFailed': 'Something went wrong. Please try again.',
 
   // Status, direction and type words
   'status.pending': 'Pending',

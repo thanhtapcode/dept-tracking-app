@@ -1,0 +1,232 @@
+'use server'
+
+import { randomUUID } from 'node:crypto'
+import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
+import { z } from 'zod'
+import { friends as sampleFriends, transactions as sampleTransactions } from '@/data/mock'
+import { LANGUAGE_COOKIE } from '@/lib/language-cookie'
+import { createClient } from '@/lib/supabase/server'
+
+export type ActionError =
+  | 'not_authenticated'
+  | 'validation'
+  | 'not_found'
+  | 'nothing_owed'
+  | 'exceeds_balance'
+  | 'failed'
+
+export type ActionResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: ActionError }
+
+const fail = (error: ActionError): { ok: false; error: ActionError } => ({ ok: false, error })
+
+async function getContext() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  return { supabase, user }
+}
+
+function refresh() {
+  revalidatePath('/', 'layout')
+}
+
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const amountSchema = z.number().int().positive().max(1_000_000_000_000)
+const noteSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .optional()
+  .transform((note) => note || null)
+const keySchema = z.string().min(8).max(100)
+
+const friendSchema = z.object({
+  name: z
+    .string()
+    .transform((name) => name.trim().replace(/\s+/g, ' '))
+    .pipe(z.string().min(1).max(80)),
+})
+
+export async function addFriend(input: { name: string }): Promise<ActionResult<{ id: string }>> {
+  const parsed = friendSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { data, error } = await supabase
+    .from('friends')
+    .insert({ owner_id: user.id, name: parsed.data.name })
+    .select('id')
+    .single()
+  if (error || !data) return fail('failed')
+
+  refresh()
+  return { ok: true, id: data.id as string }
+}
+
+const debtSchema = z.object({
+  friendId: z.uuid(),
+  type: z.enum(['lent', 'borrowed']),
+  amount: amountSchema,
+  note: noteSchema,
+  occurredOn: dateSchema,
+  idempotencyKey: keySchema,
+})
+
+export async function addDebt(input: z.input<typeof debtSchema>): Promise<ActionResult> {
+  const parsed = debtSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+  const { friendId, type, amount, note, occurredOn, idempotencyKey } = parsed.data
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase.from('transactions').insert({
+    owner_id: user.id,
+    friend_id: friendId,
+    type,
+    amount,
+    note,
+    occurred_on: occurredOn,
+    idempotency_key: idempotencyKey,
+  })
+
+  // 23505: this idempotency key was already saved, so a retry is a success.
+  if (error && error.code !== '23505') {
+    return fail(error.code === '42501' ? 'not_found' : 'failed')
+  }
+
+  refresh()
+  return { ok: true }
+}
+
+const repaymentSchema = z.object({
+  friendId: z.uuid(),
+  amount: amountSchema,
+  note: noteSchema,
+  occurredOn: dateSchema,
+  idempotencyKey: keySchema,
+})
+
+export async function recordRepayment(input: z.input<typeof repaymentSchema>): Promise<ActionResult> {
+  const parsed = repaymentSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+  const { friendId, amount, note, occurredOn, idempotencyKey } = parsed.data
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase.rpc('record_repayment', {
+    p_friend_id: friendId,
+    p_amount: amount,
+    p_note: note,
+    p_occurred_on: occurredOn,
+    p_idempotency_key: idempotencyKey,
+  })
+
+  if (error) {
+    if (error.message.includes('exceeds_balance')) return fail('exceeds_balance')
+    if (error.message.includes('nothing_owed')) return fail('nothing_owed')
+    if (error.message.includes('friend_not_found')) return fail('not_found')
+    return fail('failed')
+  }
+
+  refresh()
+  return { ok: true }
+}
+
+const profileSchema = z.object({
+  name: z
+    .string()
+    .transform((name) => name.trim().replace(/\s+/g, ' '))
+    .pipe(z.string().min(1).max(40))
+    .optional(),
+  locale: z.enum(['en', 'vi']).optional(),
+  hideBalances: z.boolean().optional(),
+})
+
+export async function updateProfile(input: z.input<typeof profileSchema>): Promise<ActionResult> {
+  const parsed = profileSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+  const { name, locale, hideBalances } = parsed.data
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const changes = {
+    ...(name !== undefined && { name }),
+    ...(locale !== undefined && { locale }),
+    ...(hideBalances !== undefined && { hide_balances: hideBalances }),
+  }
+  if (Object.keys(changes).length === 0) return { ok: true }
+
+  const { error } = await supabase.from('profiles').update(changes).eq('id', user.id)
+  if (error) return fail('failed')
+
+  if (locale) {
+    const store = await cookies()
+    store.set(LANGUAGE_COOKIE, locale, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+  }
+
+  refresh()
+  return { ok: true }
+}
+
+/** Fills an empty account with the demo friends. Does nothing if the user already has friends. */
+export async function loadSampleData(): Promise<ActionResult> {
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { count, error: countError } = await supabase.from('friends').select('id', { count: 'exact', head: true })
+  if (countError) return fail('failed')
+  if ((count ?? 0) > 0) {
+    refresh()
+    return { ok: true }
+  }
+
+  const friendIds = new Map(sampleFriends.map((friend) => [friend.id, randomUUID()]))
+
+  const { error: friendsError } = await supabase.from('friends').insert(
+    sampleFriends.map((friend) => ({
+      id: friendIds.get(friend.id),
+      owner_id: user.id,
+      name: friend.fullName,
+    })),
+  )
+  if (friendsError) return fail('failed')
+
+  // A repayment moves a balance toward zero, which tells us who paid whom.
+  const balances = new Map<string, number>()
+  const rows = [...sampleTransactions]
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+    .map((tx) => {
+      const current = balances.get(tx.friendId) ?? 0
+      let type: 'lent' | 'borrowed' | 'repayment_received' | 'repayment_sent'
+      if (tx.type === 'lent') type = 'lent'
+      else if (tx.type === 'borrowed') type = 'borrowed'
+      else type = current >= 0 ? 'repayment_received' : 'repayment_sent'
+
+      const delta = type === 'lent' || type === 'repayment_sent' ? tx.amount : -tx.amount
+      balances.set(tx.friendId, current + delta)
+
+      return {
+        owner_id: user.id,
+        friend_id: friendIds.get(tx.friendId),
+        type,
+        amount: tx.amount,
+        note: tx.note ?? null,
+        occurred_on: tx.date.slice(0, 10),
+        created_at: tx.date,
+        idempotency_key: `sample-${tx.id}`,
+      }
+    })
+
+  const { error: transactionsError } = await supabase.from('transactions').insert(rows)
+  if (transactionsError) return fail('failed')
+
+  refresh()
+  return { ok: true }
+}
