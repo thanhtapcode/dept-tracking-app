@@ -10,7 +10,6 @@ import { useDebts } from '@/lib/store'
 import { useNow } from '@/lib/use-now'
 import { ActivityItem } from '@/components/activity-item'
 import { EmptyState } from '@/components/empty-state'
-import { HeaderActions } from '@/components/header-actions'
 import { FilterChips } from '@/components/filter-chips'
 import { Button } from '@/components/ui/button'
 
@@ -53,9 +52,8 @@ export function ActivityScreen() {
 
   return (
     <>
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="min-w-0 pt-0.5 text-[34px] leading-tight font-bold">{t('activity.title')}</h1>
-        <HeaderActions />
+      <header>
+        <h1 className="text-[34px] leading-tight font-bold">{t('activity.title')}</h1>
       </header>
 
       <div className="mt-4">

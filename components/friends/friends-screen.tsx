@@ -16,7 +16,6 @@ import { EmptyState } from '@/components/empty-state'
 import { FilterChips } from '@/components/filter-chips'
 import { FriendListItem } from '@/components/friend-list-item'
 import { FriendRequests } from '@/components/friends/friend-requests'
-import { HeaderActions } from '@/components/header-actions'
 import { SearchInput } from '@/components/search-input'
 
 type Filter = 'all' | 'owed' | 'owe' | 'settled'
@@ -63,15 +62,13 @@ export function FriendsScreen() {
 
   return (
     <>
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="min-w-0 pt-0.5 text-[34px] leading-tight font-semibold">{t('friends.title')}</h1>
-        <HeaderActions />
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 text-[34px] leading-tight font-semibold">{t('friends.title')}</h1>
+        <Button className="shrink-0" onClick={() => openSheet('add-friend')}>
+          <UserPlus aria-hidden />
+          {t('action.addFriend')}
+        </Button>
       </header>
-
-      <Button className="mt-4 w-full sm:w-auto" onClick={() => openSheet('add-friend')}>
-        <UserPlus aria-hidden />
-        {t('action.addFriend')}
-      </Button>
 
       <FriendRequests />
 
