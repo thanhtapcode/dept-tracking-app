@@ -15,6 +15,7 @@ export type ActionError =
   | 'nothing_owed'
   | 'exceeds_balance'
   | 'already_requested'
+  | 'already_friends'
   | 'failed'
 
 export type ActionResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: ActionError }
@@ -213,6 +214,17 @@ export async function sendFriendRequest(input: z.input<typeof requestTargetSchem
   const { supabase, user } = await getContext()
   if (!user) return fail('not_authenticated')
 
+  if (parsed.data.userId === user.id) return fail('validation')
+
+  const { data: existingFriend, error: friendError } = await supabase
+    .from('friends')
+    .select('id')
+    .eq('owner_id', user.id)
+    .eq('linked_user_id', parsed.data.userId)
+    .maybeSingle()
+  if (friendError) return fail('failed')
+  if (existingFriend) return fail('already_friends')
+
   const { error } = await supabase
     .from('friend_requests')
     .insert({ from_user_id: user.id, to_user_id: parsed.data.userId })
@@ -300,32 +312,25 @@ export async function listFriendRequests(): Promise<ActionResult<{ requests: Fri
   const { supabase, user } = await getContext()
   if (!user) return fail('not_authenticated')
 
-  const { data: rows, error } = await supabase
-    .from('friend_requests')
-    .select('id, from_user_id, to_user_id, created_at')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false })
+  const { data: rows, error } = await supabase.rpc('list_friend_requests')
   if (error) return fail('failed')
 
-  const otherIds = [
-    ...new Set((rows ?? []).map((row: { from_user_id: string; to_user_id: string }) => (row.from_user_id === user.id ? row.to_user_id : row.from_user_id))),
-  ]
-  const { data: profiles, error: profilesError } = otherIds.length
-    ? await supabase.from('profiles').select('id, name').in('id', otherIds)
-    : { data: [], error: null }
-  if (profilesError) return fail('failed')
-
-  const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.name ?? '']))
   const requests: FriendRequestList = { incoming: [], outgoing: [] }
 
-  for (const row of rows ?? []) {
-    const incoming = row.to_user_id === user.id
-    const userId = incoming ? row.from_user_id : row.to_user_id
+  for (const row of (rows ?? []) as {
+    request_id: string
+    sender_id: string
+    recipient_id: string
+    requested_at: string
+    other_name: string
+  }[]) {
+    const incoming = row.recipient_id === user.id
+    const userId = incoming ? row.sender_id : row.recipient_id
     requests[incoming ? 'incoming' : 'outgoing'].push({
-      id: row.id,
+      id: row.request_id,
       userId,
-      displayName: names.get(userId) ?? '',
-      createdAt: row.created_at,
+      displayName: row.other_name,
+      createdAt: row.requested_at,
     })
   }
 

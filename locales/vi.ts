@@ -220,6 +220,7 @@ export const vi: Dictionary = {
   'addFriend.contactError': 'Nhập địa chỉ email hoặc số điện thoại.',
   'addFriend.requestSent': 'Đã gửi lời mời đến {name}',
   'addFriend.alreadyRequested': 'Bạn đã có lời mời đang chờ với người này.',
+  'addFriend.alreadyFriends': 'Bạn và người này đã là bạn bè.',
   'addFriend.sendRequest': 'Gửi lời mời',
   'addFriend.orByName': 'Hoặc thêm bằng tên',
   'requests.title': 'Lời mời kết bạn',

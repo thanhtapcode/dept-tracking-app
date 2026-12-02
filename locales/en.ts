@@ -218,6 +218,7 @@ export const en = {
   'addFriend.contactError': 'Enter an email address or phone number.',
   'addFriend.requestSent': 'Request sent to {name}',
   'addFriend.alreadyRequested': 'You already have a pending request with this person.',
+  'addFriend.alreadyFriends': 'You are already friends with this person.',
   'addFriend.sendRequest': 'Send request',
   'addFriend.orByName': 'Or add by name',
   'requests.title': 'Friend requests',
