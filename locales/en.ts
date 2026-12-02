@@ -8,6 +8,26 @@ export const en = {
   'nav.main': 'Main',
   'sidebar.brand': 'Due',
 
+  // Authentication
+  'auth.welcomeTitle': 'Welcome back',
+  'auth.welcomeSubtitle': 'Sign in to see who owes what.',
+  'auth.signUpTitle': 'Create your account',
+  'auth.signUpSubtitle': 'Start keeping track of what you owe each other.',
+  'auth.nameLabel': 'Your name',
+  'auth.emailLabel': 'Email',
+  'auth.passwordLabel': 'Password',
+  'auth.signIn': 'Sign in',
+  'auth.signUp': 'Create account',
+  'auth.pleaseWait': 'Please wait…',
+  'auth.noAccount': "Don't have an account? Create one",
+  'auth.haveAccount': 'Already have an account? Sign in',
+  'auth.confirmEmailFirst': 'Confirm your email first. Check your inbox for the link.',
+  'auth.rateLimited': 'Too many attempts. Wait a moment and try again.',
+  'auth.invalidCredentials': 'Invalid email or password.',
+  'auth.weakPassword': 'Choose a stronger password with at least {min} characters.',
+  'auth.signUpFailed': 'We could not create your account. Please try again.',
+  'auth.checkInbox': 'Check your inbox to confirm your email, then sign in.',
+
   // Common
   'common.close': 'Close',
   'common.save': 'Save',

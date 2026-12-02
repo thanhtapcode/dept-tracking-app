@@ -10,6 +10,26 @@ export const vi: Dictionary = {
   'nav.main': 'Điều hướng chính',
   'sidebar.brand': 'Due',
 
+  // Authentication
+  'auth.welcomeTitle': 'Chào mừng bạn trở lại',
+  'auth.welcomeSubtitle': 'Đăng nhập để xem ai đang nợ ai.',
+  'auth.signUpTitle': 'Tạo tài khoản',
+  'auth.signUpSubtitle': 'Bắt đầu theo dõi những khoản bạn và bạn bè nợ nhau.',
+  'auth.nameLabel': 'Tên của bạn',
+  'auth.emailLabel': 'Email',
+  'auth.passwordLabel': 'Mật khẩu',
+  'auth.signIn': 'Đăng nhập',
+  'auth.signUp': 'Tạo tài khoản',
+  'auth.pleaseWait': 'Vui lòng chờ…',
+  'auth.noAccount': 'Chưa có tài khoản? Tạo tài khoản',
+  'auth.haveAccount': 'Đã có tài khoản? Đăng nhập',
+  'auth.confirmEmailFirst': 'Vui lòng xác nhận email trước. Kiểm tra hộp thư để mở liên kết.',
+  'auth.rateLimited': 'Bạn thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.',
+  'auth.invalidCredentials': 'Email hoặc mật khẩu không đúng.',
+  'auth.weakPassword': 'Hãy chọn mật khẩu mạnh hơn, gồm ít nhất {min} ký tự.',
+  'auth.signUpFailed': 'Chúng tôi chưa thể tạo tài khoản. Vui lòng thử lại.',
+  'auth.checkInbox': 'Kiểm tra hộp thư để xác nhận email, sau đó đăng nhập.',
+
   // Common
   'common.close': 'Đóng',
   'common.save': 'Lưu',
