@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { motion } from 'motion/react'
 import { useT } from '@/lib/i18n'
 import { itemMotion } from '@/lib/motion'
@@ -7,11 +8,55 @@ import type { TransactionStatus, TransactionType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { Badge } from './badge'
 import { Money } from './money'
+import { Button } from './ui/button'
 
 const dotColor: Record<TransactionType, string> = {
   lent: 'bg-positive',
   borrowed: 'bg-negative',
   repayment: 'bg-primary',
+}
+
+function TransactionActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
+  const { t } = useT()
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+  if (confirmingDelete && onDelete) {
+    return (
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-2.5">
+        <span className="text-[13px] text-muted-foreground">{t('debtEdit.deleteConfirm')}</span>
+        <div className="flex shrink-0 gap-2">
+          <Button variant="secondary" onClick={() => setConfirmingDelete(false)}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="secondary"
+            className="text-negative"
+            onClick={() => {
+              setConfirmingDelete(false)
+              onDelete()
+            }}
+          >
+            {t('debtEdit.delete')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-3 flex justify-end gap-2 border-t border-border pt-2.5">
+      {onEdit && (
+        <Button variant="secondary" onClick={onEdit}>
+          {t('debtEdit.edit')}
+        </Button>
+      )}
+      {onDelete && (
+        <Button variant="secondary" className="text-negative" onClick={() => setConfirmingDelete(true)}>
+          {t('debtEdit.delete')}
+        </Button>
+      )}
+    </div>
+  )
 }
 
 export function TransactionItem({
@@ -22,6 +67,8 @@ export function TransactionItem({
   note,
   status,
   balanceAfter,
+  onEdit,
+  onDelete,
   index = 0,
 }: {
   type: TransactionType
@@ -33,6 +80,8 @@ export function TransactionItem({
   status?: TransactionStatus
   /** Signed balance right after this transaction */
   balanceAfter: number
+  onEdit?: () => void
+  onDelete?: () => void
   index?: number
 }) {
   const { t } = useT()
@@ -73,6 +122,7 @@ export function TransactionItem({
             )}
           </span>
         </div>
+        {(onEdit || onDelete) && <TransactionActions onEdit={onEdit} onDelete={onDelete} />}
       </div>
     </motion.li>
   )

@@ -144,6 +144,17 @@ export const vi: Dictionary = {
   'friend.noTxBody': 'Thêm một khoản nợ để bắt đầu lịch sử với {name}.',
   'friend.balanceAfter': 'Số dư sau đó',
   'friend.nudge': 'Nhắc nhẹ',
+  'sheet.editDebt': 'Sửa khoản nợ',
+  'unfriend.action': 'Hủy kết bạn',
+  'unfriend.title': 'Xóa {name} khỏi danh sách bạn bè?',
+  'unfriend.body': 'Thao tác này sẽ xóa vĩnh viễn mọi khoản nợ, giao dịch và thông báo chung với người này. Không thể hoàn tác.',
+  'unfriend.confirm': 'Xóa bạn',
+  'unfriend.done': 'Đã xóa {name} khỏi danh sách bạn bè',
+  'debtEdit.edit': 'Sửa',
+  'debtEdit.delete': 'Xóa',
+  'debtEdit.deleteConfirm': 'Xóa khoản này?',
+  'debtEdit.updated': 'Đã cập nhật khoản nợ',
+  'debtEdit.deleted': 'Đã xóa khoản nợ',
 
   // Nudge sheet
   'nudge.intro': 'Một tin nhắn thân thiện bạn có thể gửi cho {name}. Hãy sao chép và dán vào ứng dụng nhắn tin của bạn.',
