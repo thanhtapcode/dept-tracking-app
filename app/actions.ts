@@ -15,6 +15,7 @@ export type ActionError =
   | 'nothing_owed'
   | 'exceeds_balance'
   | 'already_requested'
+  | 'already_friends'
   | 'failed'
 
 export type ActionResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: ActionError }
@@ -68,6 +69,19 @@ export async function addFriend(input: { name: string }): Promise<ActionResult<{
   return { ok: true, id: data.id as string }
 }
 
+const transactionErrorCodes: [string, ActionError][] = [
+  ['friend_not_found', 'not_found'],
+  ['not_found', 'not_found'],
+  ['not_editable', 'validation'],
+  ['nothing_owed', 'nothing_owed'],
+  ['exceeds_balance', 'exceeds_balance'],
+]
+
+/** Maps an exception raised by a shared-transaction function to an action error. */
+function mapTransactionError(message: string): ActionError {
+  return transactionErrorCodes.find(([code]) => message.includes(code))?.[1] ?? 'failed'
+}
+
 const debtSchema = z.object({
   friendId: z.uuid(),
   type: z.enum(['lent', 'borrowed']),
@@ -85,20 +99,17 @@ export async function addDebt(input: z.input<typeof debtSchema>): Promise<Action
   const { supabase, user } = await getContext()
   if (!user) return fail('not_authenticated')
 
-  const { error } = await supabase.from('transactions').insert({
-    owner_id: user.id,
-    friend_id: friendId,
-    type,
-    amount,
-    note,
-    occurred_on: occurredOn,
-    idempotency_key: idempotencyKey,
+  const { error } = await supabase.rpc('create_shared_debt', {
+    p_friend_id: friendId,
+    p_type: type,
+    p_amount: amount,
+    p_note: note,
+    p_occurred_on: occurredOn,
+    p_idempotency_key: idempotencyKey,
   })
 
   // 23505: this idempotency key was already saved, so a retry is a success.
-  if (error && error.code !== '23505') {
-    return fail(error.code === '42501' ? 'not_found' : 'failed')
-  }
+  if (error && error.code !== '23505') return fail(mapTransactionError(error.message))
 
   refresh()
   return { ok: true }
@@ -128,12 +139,52 @@ export async function recordRepayment(input: z.input<typeof repaymentSchema>): P
     p_idempotency_key: idempotencyKey,
   })
 
-  if (error) {
-    if (error.message.includes('exceeds_balance')) return fail('exceeds_balance')
-    if (error.message.includes('nothing_owed')) return fail('nothing_owed')
-    if (error.message.includes('friend_not_found')) return fail('not_found')
-    return fail('failed')
-  }
+  if (error) return fail(mapTransactionError(error.message))
+
+  refresh()
+  return { ok: true }
+}
+
+const sharedTransactionEditSchema = z.object({
+  transactionId: z.uuid(),
+  amount: amountSchema,
+  note: noteSchema,
+})
+
+export async function updateSharedTransaction(
+  input: z.input<typeof sharedTransactionEditSchema>,
+): Promise<ActionResult> {
+  const parsed = sharedTransactionEditSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+  const { transactionId, amount, note } = parsed.data
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase.rpc('update_shared_transaction', {
+    p_id: transactionId,
+    p_amount: amount,
+    p_note: note,
+  })
+  if (error) return fail(mapTransactionError(error.message))
+
+  refresh()
+  return { ok: true }
+}
+
+const sharedTransactionDeleteSchema = z.object({ transactionId: z.uuid() })
+
+export async function deleteSharedTransaction(
+  input: z.input<typeof sharedTransactionDeleteSchema>,
+): Promise<ActionResult> {
+  const parsed = sharedTransactionDeleteSchema.safeParse(input)
+  if (!parsed.success) return fail('validation')
+
+  const { supabase, user } = await getContext()
+  if (!user) return fail('not_authenticated')
+
+  const { error } = await supabase.rpc('delete_shared_transaction', { p_id: parsed.data.transactionId })
+  if (error) return fail(mapTransactionError(error.message))
 
   refresh()
   return { ok: true }
@@ -212,6 +263,29 @@ export async function sendFriendRequest(input: z.input<typeof requestTargetSchem
 
   const { supabase, user } = await getContext()
   if (!user) return fail('not_authenticated')
+
+  if (parsed.data.userId === user.id) return fail('validation')
+
+  const [{ data: existingFriend, error: friendError }, { data: acceptedRequest, error: acceptedError }] =
+    await Promise.all([
+      supabase
+        .from('friends')
+        .select('id')
+        .eq('owner_id', user.id)
+        .eq('linked_user_id', parsed.data.userId)
+        .maybeSingle(),
+      supabase
+        .from('friend_requests')
+        .select('id')
+        .eq('status', 'accepted')
+        .or(
+          `and(from_user_id.eq.${user.id},to_user_id.eq.${parsed.data.userId}),and(from_user_id.eq.${parsed.data.userId},to_user_id.eq.${user.id})`,
+        )
+        .limit(1)
+        .maybeSingle(),
+    ])
+  if (friendError || acceptedError) return fail('failed')
+  if (existingFriend || acceptedRequest) return fail('already_friends')
 
   const { error } = await supabase
     .from('friend_requests')
@@ -300,32 +374,25 @@ export async function listFriendRequests(): Promise<ActionResult<{ requests: Fri
   const { supabase, user } = await getContext()
   if (!user) return fail('not_authenticated')
 
-  const { data: rows, error } = await supabase
-    .from('friend_requests')
-    .select('id, from_user_id, to_user_id, created_at')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false })
+  const { data: rows, error } = await supabase.rpc('list_friend_requests')
   if (error) return fail('failed')
 
-  const otherIds = [
-    ...new Set((rows ?? []).map((row: { from_user_id: string; to_user_id: string }) => (row.from_user_id === user.id ? row.to_user_id : row.from_user_id))),
-  ]
-  const { data: profiles, error: profilesError } = otherIds.length
-    ? await supabase.from('profiles').select('id, name').in('id', otherIds)
-    : { data: [], error: null }
-  if (profilesError) return fail('failed')
-
-  const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.name ?? '']))
   const requests: FriendRequestList = { incoming: [], outgoing: [] }
 
-  for (const row of rows ?? []) {
-    const incoming = row.to_user_id === user.id
-    const userId = incoming ? row.from_user_id : row.to_user_id
+  for (const row of (rows ?? []) as {
+    request_id: string
+    sender_id: string
+    recipient_id: string
+    requested_at: string
+    other_name: string
+  }[]) {
+    const incoming = row.recipient_id === user.id
+    const userId = incoming ? row.sender_id : row.recipient_id
     requests[incoming ? 'incoming' : 'outgoing'].push({
-      id: row.id,
+      id: row.request_id,
       userId,
-      displayName: names.get(userId) ?? '',
-      createdAt: row.created_at,
+      displayName: row.other_name,
+      createdAt: row.requested_at,
     })
   }
 
